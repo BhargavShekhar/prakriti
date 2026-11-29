@@ -24,6 +24,7 @@ model User {
   accounts      Account[]
   quizAttempts  QuizAttempt[]
   observations  Observation[]
+  checkIns      CheckIn[]
 
   @@unique([email])
   @@map("user")
@@ -237,4 +238,63 @@ model Observation {
   @@index([userId, createdAt])
   @@index([packId, createdAt])
   @@map("observation")
+}
+
+model CheckInQuestion {
+  id          String  @id @default(cuid())
+  text        String
+  sortOrder   Int     @default(0)
+  isPublished Boolean @default(false)
+
+  options CheckInOption[]
+  answers CheckInAnswer[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([isPublished, sortOrder])
+  @@map("check_in_question")
+}
+
+model CheckInOption {
+  id         String  @id @default(cuid())
+  questionId String
+  text       String
+  isCorrect  Boolean @default(false)
+  isNotSure  Boolean @default(false)
+  sortOrder  Int     @default(0)
+
+  question CheckInQuestion @relation(fields: [questionId], references: [id], onDelete: Restrict)
+  answers  CheckInAnswer[]
+
+  @@index([questionId])
+  @@map("check_in_option")
+}
+
+model CheckIn {
+  id          String   @id @default(cuid())
+  userId      String
+  wave        String
+  closeness   Int
+  submittedAt DateTime @default(now())
+
+  user    User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  answers CheckInAnswer[]
+
+  @@unique([userId, wave])
+  @@map("check_in")
+}
+
+model CheckInAnswer {
+  id         String @id @default(cuid())
+  checkInId  String
+  questionId String
+  optionId   String
+
+  checkIn  CheckIn         @relation(fields: [checkInId], references: [id], onDelete: Cascade)
+  question CheckInQuestion @relation(fields: [questionId], references: [id], onDelete: Restrict)
+  option   CheckInOption   @relation(fields: [optionId], references: [id], onDelete: Restrict)
+
+  @@unique([checkInId, questionId])
+  @@map("check_in_answer")
 }

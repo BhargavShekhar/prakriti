@@ -10,7 +10,8 @@
     "dev": "tsx watch src/server.ts",
     "db:migrate": "pnpm dlx prisma@prev migrate dev",
     "db:generate": "pnpm dlx prisma@prev generate",
-    "db:seed": "pnpm exec prisma db seed"
+    "db:seed": "pnpm exec prisma db seed",
+    "db:export-checkins": "tsx prisma/export-check-ins.ts"
   },
   "keywords": [],
   "author": "",

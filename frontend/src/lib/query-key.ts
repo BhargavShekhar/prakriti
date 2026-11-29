@@ -24,4 +24,7 @@ export const querykey = {
         all: ["observations"] as const,
         list: (pack?: string) => [...querykey.observations.all, "list", pack ?? "all"] as const,
     },
+    checkIn: {
+        all: ["check-in"] as const,
+    },
 }
