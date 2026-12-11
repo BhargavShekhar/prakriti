@@ -9,6 +9,7 @@ import { LeaderboardPage } from "./features/leaderboard/pages/leaderboard-page";
 import { ObservePage } from "./features/observe/pages/observe-page";
 import { JournalPage } from "./features/observe/pages/journal-page";
 import { CheckInPage } from "./features/checkin/pages/check-in-page";
+import { MapPage } from "./features/map/pages/map-page";
 
 function App() {
   return (
@@ -26,7 +27,7 @@ function App() {
         <Route path="/leaderboard" element={<LeaderboardPage />} />
         <Route path="/quiz/:attemptId" element={<QuizPage />} />
         <Route path="/check-in" element={<CheckInPage />} />
-
+        <Route path="/map" element={<MapPage />} />
       </Route>
 
       <Route path="/sign-in" element={<SigninForm />} />

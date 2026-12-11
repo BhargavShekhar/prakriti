@@ -12,6 +12,7 @@ import { attemptRouter } from "../modules/attempts/attempt.routes.js";
 import { leaderboardRouter } from "../modules/leaderbord/leaderboard.routes.js";
 import { observationRouter } from "../modules/observations/observation.routes.js";
 import { checkInRouter } from "../modules/checkin/checkin.routes.js";
+import { mapRouter } from "../modules/map/map.routes.js";
 import ApiError from "../common/utils/api-error.js";
 
 import type { Express } from "express";
@@ -41,6 +42,7 @@ export function createExpressApp(): Express {
     app.use("/api", leaderboardRouter);
     app.use("/api/observations", observationRouter);
     app.use("/api/check-in", checkInRouter);
+    app.use("/api/map", mapRouter);
 
     app.use((_req, _res, next) => {
         next(ApiError.notfound("Route not found"));

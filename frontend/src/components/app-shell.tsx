@@ -5,6 +5,7 @@ import {
     RiHome5Line,
     RiLeafLine,
     RiLogoutBoxRLine,
+    RiMapPinLine,
     RiTrophyLine,
 } from "@remixicon/react";
 
@@ -16,6 +17,7 @@ const tabs = [
     { to: "/observe", label: "Observe", icon: RiCameraLine, end: false },
     { to: "/journal", label: "Journal", icon: RiBookOpenLine, end: false },
     { to: "/leaderboard", label: "Ranks", icon: RiTrophyLine, end: false },
+    { to: "/map", label: "Map", icon: RiMapPinLine, end: false },
 ];
 
 export function AppShell() {

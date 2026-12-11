@@ -27,4 +27,9 @@ export const querykey = {
     checkIn: {
         all: ["check-in"] as const,
     },
+    map: {
+        all: ["map"] as const,
+        data: (pack?: string, category?: string) =>
+            [...querykey.map.all, pack ?? "all", category ?? "all"] as const,
+    },
 }

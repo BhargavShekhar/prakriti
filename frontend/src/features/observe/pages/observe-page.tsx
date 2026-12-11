@@ -1,20 +1,32 @@
+
 import { useEffect, useMemo, useState } from "react";
 import type { FormEvent } from "react";
 import { Link } from "react-router";
+import { RiMapPinLine } from "@remixicon/react";
 
 import { Alert, AlertDescription } from "../../../components/ui/alert";
 import { Button, buttonVariants } from "../../../components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "../../../components/ui/card";
 import { Input } from "../../../components/ui/input";
-
+import { getPreciseLocation } from "../../../lib/geo";
+import type { PreciseLocation } from "../../../lib/geo";
 import { usePacks } from "../../packs/hooks/use-packs";
 import { useCreateObservation } from "../hooks/use-create-observation";
-import type { PhotoType } from "../types";
+
+import type { Category, PhotoType } from "../types";
 
 const PHOTO_TYPES: { value: PhotoType; label: string }[] = [
     { value: "WHOLE", label: "Whole" },
     { value: "CLOSE_UP", label: "Close-up" },
     { value: "HABITAT", label: "Habitat" },
+];
+
+const CATEGORIES: { value: Category; label: string }[] = [
+    { value: "PLANT", label: "Plant" },
+    { value: "FUNGI", label: "Fungi" },
+    { value: "BIRD", label: "Bird" },
+    { value: "ANIMAL", label: "Animal" },
+    { value: "OTHER", label: "Other" },
 ];
 
 const SPOTS: Record<string, string[]> = {
@@ -32,12 +44,16 @@ export function ObservePage() {
 
     const [pack, setPack] = useState<string | null>(null);
     const [photoType, setPhotoType] = useState<PhotoType>("WHOLE");
+    const [category, setCategory] = useState<Category>("PLANT");
     const [photo, setPhoto] = useState<File | null>(null);
     const [nameGuess, setNameGuess] = useState("");
     const [spot, setSpot] = useState("");
     const [elevation, setElevation] = useState("");
     const [waterLevel, setWaterLevel] = useState("");
     const [wonder, setWonder] = useState("");
+    const [loc, setLoc] = useState<PreciseLocation | null>(null);
+    const [locating, setLocating] = useState(false);
+    const [locError, setLocError] = useState<string | null>(null);
 
     const slug = pack ?? packs.data?.[0]?.slug;
 
@@ -49,12 +65,41 @@ export function ObservePage() {
     function resetForm() {
         create.reset();
         setPhotoType("WHOLE");
+        setCategory("PLANT");
         setPhoto(null);
         setNameGuess("");
         setSpot("");
         setElevation("");
         setWaterLevel("");
         setWonder("");
+        setLoc(null);
+        setLocError(null);
+    }
+
+    async function handleLocate() {
+        setLocating(true);
+        setLocError(null);
+
+        const found = await getPreciseLocation(15000);
+        setLocating(false);
+
+        if (!found) {
+            setLocError("Could not get your location. You can still save without it.");
+            return;
+        }
+
+        setLoc(found);
+
+        if (found.accuracy > 100) {
+            setLocError(
+                `This location is rough (about ${Math.round(found.accuracy)} m). A phone with GPS switched on, outdoors, works best.`
+            );
+        }
+
+        // Altitude is often missing, so the elevation box stays editable
+        if (found.altitude !== null && slug === "mountain" && !elevation) {
+            setElevation(String(Math.max(0, Math.round(found.altitude))));
+        }
     }
 
     function handleSubmit(e: FormEvent) {
@@ -64,12 +109,16 @@ export function ObservePage() {
         create.mutate({
             packSlug: slug,
             photoType,
+            category,
             photo,
             nameGuess,
             spot,
             elevationM: elevation ? Number(elevation) : null,
             waterLevel,
             wonder,
+            lat: loc?.lat ?? null,
+            lng: loc?.lng ?? null,
+            accuracy: loc ? Math.round(loc.accuracy) : null,
         });
     }
 
@@ -116,6 +165,23 @@ export function ObservePage() {
                             }}
                         >
                             {p.name}
+                        </Button>
+                    ))}
+                </div>
+            </div>
+
+            <div className="flex flex-col gap-2">
+                <span className={labelClass}>What is it?</span>
+                <div className="flex flex-wrap gap-2">
+                    {CATEGORIES.map((c) => (
+                        <Button
+                            key={c.value}
+                            type="button"
+                            size="sm"
+                            variant={category === c.value ? "default" : "outline"}
+                            onClick={() => setCategory(c.value)}
+                        >
+                            {c.label}
                         </Button>
                     ))}
                 </div>
@@ -183,6 +249,36 @@ export function ObservePage() {
                     </div>
                 </div>
             )}
+
+            <div className="flex flex-col gap-2">
+                <span className={labelClass}>Location (optional)</span>
+                <div className="flex items-center gap-2">
+                    <Button
+                        type="button"
+                        size="sm"
+                        variant={loc ? "default" : "outline"}
+                        disabled={locating}
+                        onClick={handleLocate}
+                    >
+                        <RiMapPinLine />
+                        {locating
+                            ? "Finding you…"
+                            : loc
+                              ? `Location added (±${Math.round(loc.accuracy)} m)`
+                              : "Add my location"}
+                    </Button>
+                    {loc && (
+                        <Button type="button" size="sm" variant="ghost" onClick={() => setLoc(null)}>
+                            Remove
+                        </Button>
+                    )}
+                </div>
+                <p className="text-xs text-muted-foreground">
+                    Your exact location is saved for the research project. Other students only see a rough area on
+                    the map.
+                </p>
+                {locError && <p className="text-xs text-destructive">{locError}</p>}
+            </div>
 
             {slug === "mountain" && (
                 <div className="flex flex-col gap-2">

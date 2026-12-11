@@ -1,5 +1,6 @@
+
 import { prisma } from "../../common/db/db.js";
-import ApiError from "../../common/utils/api-error.js";;
+import ApiError from "../../common/utils/api-error.js";
 
 type AttemptStatus = "IN_PROGRESS" | "FINISHED";
 
@@ -10,10 +11,12 @@ function isUniqueViolation(err: unknown): boolean {
     return typeof err === "object" && err !== null && (err as { code?: string }).code === "P2002";
 }
 
-export async function startAttempt({ packSlug, userId, terrainSlug }: {
-    userId: string,
-    packSlug: string,
-    terrainSlug?: string
+export async function startAttempt({ packSlug, userId, lat, lng, accuracyM }: {
+    userId: string;
+    packSlug: string;
+    lat: number | null;
+    lng: number | null;
+    accuracyM: number | null;
 }) {
     const pack = await prisma.pack.findFirst({
         where: { slug: packSlug, isPublished: true },
@@ -29,7 +32,7 @@ export async function startAttempt({ packSlug, userId, terrainSlug }: {
             where: { userId_packId: { userId, packId: pack.id } },
             select: { id: true, finishedAt: true },
         })
-    )
+    );
 
     // Get-or-create: a student has exactly one attempt per pack
     const existing = await findExisting();
@@ -47,9 +50,16 @@ export async function startAttempt({ packSlug, userId, terrainSlug }: {
 
     try {
         const created = await prisma.quizAttempt.create({
-            data: { userId, packId: pack.id },
+            data: {
+                userId,
+                packId: pack.id,
+                lat,
+                lng,
+                accuracyM,
+            },
             select: { id: true, finishedAt: true },
         });
+
         return { attemptId: created.id, status: statusOf(created) };
     } catch (err) {
         // Two simultaneous starts: the unique index rejected one, so return the winner
@@ -128,16 +138,15 @@ export async function getAttempt(userId: string, attemptId: string) {
             points: q.points,
             sortOrder,
             terrain: q.terrain,
-            // isCorrect is stripped here, so it can never leak through `options`
             options: q.options.map((o) => ({ id: o.id, text: o.text })),
             answer: reveal
                 ? {
-                      selectedOptionId: answered?.selectedOptionId ?? null,
-                      isCorrect: answered?.isCorrect ?? false,
-                      pointsAwarded: answered?.pointsAwarded ?? 0,
-                      correctOptionId: correct?.id ?? null,
-                      explanation: q.explanation,
-                  }
+                    selectedOptionId: answered?.selectedOptionId ?? null,
+                    isCorrect: answered?.isCorrect ?? false,
+                    pointsAwarded: answered?.pointsAwarded ?? 0,
+                    correctOptionId: correct?.id ?? null,
+                    explanation: q.explanation,
+                }
                 : null,
         };
     });

@@ -7,6 +7,7 @@ import {
     getMyAttempts,
 } from "./attempt.services.js";
 
+import { parseLatLng, parseAccuracy } from "../../common/utils/geo.js";
 import ApiResponse from "../../common/utils/api-response.js";
 import ApiError from "../../common/utils/api-error.js";
 
@@ -21,8 +22,15 @@ const userIdOf = (res: Response): string => res.locals.user.id;
 
 export async function startAttemptController(req: Request, res: Response) {
     const packSlug = str(req.params.slug, "pack slug");
+    const location = parseLatLng(req.body?.lat, req.body?.lng);
 
-    const result = await startAttempt({ userId: userIdOf(res), packSlug });
+    const result = await startAttempt({
+        userId: userIdOf(res),
+        packSlug,
+        lat: location?.lat ?? null,
+        lng: location?.lng ?? null,
+        accuracyM: parseAccuracy(req.body?.accuracy),
+    });
 
     return ApiResponse.ok(res, "Quiz attempt ready", result);
 }

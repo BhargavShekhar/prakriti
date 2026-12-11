@@ -1,6 +1,27 @@
 import axios from "axios";
+
 import { request } from "../../../lib/api";
-import type { Observation, PhotoType } from "../types";
+
+import type {
+    Category,
+    Observation,
+    PhotoType
+} from "../types";
+
+export interface CreateObservationPayload {
+    packSlug: string;
+    photoType: PhotoType;
+    category: Category;
+    imageKey: string;
+    nameGuess: string;
+    spot: string;
+    elevationM: number | null;
+    waterLevel: string;
+    wonder: string;
+    lat: number | null;
+    lng: number | null;
+    accuracy: number | null
+}
 
 export const getUploadUrl = (contentType: string, size: number) =>
     request<{ uploadUrl: string; key: string }>({

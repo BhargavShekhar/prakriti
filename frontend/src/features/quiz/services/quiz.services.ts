@@ -4,10 +4,14 @@ import type { Attempt, AttemptStatus, MyAttempt, SubmitAnswerResult } from "../t
 export const getMyAttempts = () =>
     request<MyAttempt[]>({ url: "/api/me/attempts" });
 
-export const startAttempt = (packSlug: string) =>
+export const startAttempt = (
+    packSlug: string,
+    loc?: { lat: number; lng: number; accuracy: number } | null
+) =>
     request<{ attemptId: string; status: AttemptStatus }>({
         method: "POST",
         url: `/api/packs/${packSlug}/attempts`,
+        data: loc ? { lat: loc.lat, lng: loc.lng, accuracy: Math.round(loc.accuracy) } : {},
     });
 
 export const getAttempt = (attemptId: string) =>

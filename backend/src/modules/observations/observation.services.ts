@@ -8,6 +8,8 @@ import ApiError from "../../common/utils/api-error.js";
 
 export const PHOTO_TYPES = ["WHOLE", "CLOSE_UP", "HABITAT"] as const;
 export type PhotoTypeValue = (typeof PHOTO_TYPES)[number];
+export const CATEGORIES = ["PLANT", "FUNGI", "BIRD", "ANIMAL", "OTHER"] as const;
+export type CategoryValue = (typeof CATEGORIES)[number];
 
 const ALLOWED_TYPES = new Map([
     ["image/jpeg", "jpg"],
@@ -44,6 +46,7 @@ const observationSelect = {
     wonder: true,
     createdAt: true,
     pack: { select: { slug: true, name: true } },
+    category: true,
 } as const;
 
 /* ------------------------------ upload url ------------------------------- */
@@ -83,6 +86,10 @@ interface CreateObservationInput {
     elevationM: number | null;
     waterLevel: string | null;
     wonder: string | null;
+    category: CategoryValue;
+    lat: number | null;
+    lng: number | null;
+    accuracyM: number | null;
 }
 
 export async function createObservation(input: CreateObservationInput) {
@@ -129,6 +136,11 @@ export async function createObservation(input: CreateObservationInput) {
                 elevationM: input.elevationM,
                 waterLevel: input.waterLevel,
                 wonder: input.wonder,
+                category: input.category,
+                // Exact values are stored for the research. API responses never include them.
+                lat: input.lat,
+                lng: input.lng,
+                accuracyM: input.accuracyM,
             },
             select: observationSelect,
         });

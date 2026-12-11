@@ -13,13 +13,19 @@ export interface Observation {
     pack: { slug: string; name: string };
 }
 
+export type Category = "PLANT" | "FUNGI" | "BIRD" | "ANIMAL" | "OTHER";
+
 export interface CreateObservationInput {
     packSlug: string;
     photoType: PhotoType;
+    category: Category;
     photo: File;
     nameGuess: string;
     spot: string;
     elevationM: number | null;
     waterLevel: string;
     wonder: string;
+    lat: number | null;
+    lng: number | null;
+    accuracy: number | null;
 }

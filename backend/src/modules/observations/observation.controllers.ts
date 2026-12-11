@@ -1,14 +1,16 @@
-import type { Request, Response } from "express";
 import {
     PHOTO_TYPES,
+    CATEGORIES,
     createObservation,
     createUploadUrl,
     listMyObservations,
 } from "./observation.services.js";
-import type { PhotoTypeValue } from "./observation.services.js";
-
+import { parseAccuracy, parseLatLng } from "../../common/utils/geo.js";
 import ApiResponse from "../../common/utils/api-response.js";
 import ApiError from "../../common/utils/api-error.js";
+
+import type { Request, Response } from "express";
+import type { CategoryValue, PhotoTypeValue } from "./observation.services.js";
 
 const userIdOf = (res: Response): string => res.locals.user.id;
 
@@ -47,9 +49,17 @@ export async function createObservationController(req: Request, res: Response) {
     const body = req.body ?? {};
 
     const photoType = body.photoType;
+
     if (!(PHOTO_TYPES as readonly string[]).includes(photoType)) {
         throw ApiError.badRequest("Invalid photo type");
     }
+
+    const category = body.category ?? "OTHER";
+    if (!(CATEGORIES as readonly string[]).includes(category)) {
+        throw ApiError.badRequest("Invalid category");
+    }
+
+    const location = parseLatLng(body.lat, body.lng);
 
     const result = await createObservation({
         userId: userIdOf(res),
@@ -61,6 +71,10 @@ export async function createObservationController(req: Request, res: Response) {
         elevationM: optInt(body.elevationM, "elevation", 0, 9000),
         waterLevel: optStr(body.waterLevel, "water level", 60),
         wonder: optStr(body.wonder, "wonder", 500),
+        category: category as CategoryValue,
+        lat: location?.lat ?? null,
+        lng: location?.lng ?? null,
+        accuracyM: parseAccuracy(body.accuracy),
     });
 
     return ApiResponse.created(res, "Observation saved", result);

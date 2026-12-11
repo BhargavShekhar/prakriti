@@ -187,6 +187,10 @@ model QuizAttempt {
   startedAt  DateTime  @default(now())
   finishedAt DateTime?
 
+  lat        Float?
+  lng        Float?
+  accuracyM  Int?
+
   user    User            @relation(fields: [userId], references: [id], onDelete: Cascade)
   pack    Pack            @relation(fields: [packId], references: [id], onDelete: Cascade)
   answers AttemptAnswer[]
@@ -230,6 +234,13 @@ model Observation {
   elevationM Int?
   waterLevel String?
   wonder     String?
+
+  category   ObservationCategory @default(OTHER)
+  lat        Float?
+  lng        Float?
+  accuracyM  Int?
+  isRare     Boolean             @default(false)
+
   createdAt  DateTime  @default(now())
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -297,4 +308,12 @@ model CheckInAnswer {
 
   @@unique([checkInId, questionId])
   @@map("check_in_answer")
+}
+
+enum ObservationCategory {
+  PLANT
+  FUNGI
+  BIRD
+  ANIMAL
+  OTHER
 }

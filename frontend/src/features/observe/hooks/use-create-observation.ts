@@ -2,6 +2,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { querykey } from "../../../lib/query-key";
 import { prepareImage } from "../../../lib/image";
 import { createObservation, getUploadUrl, uploadToS3 } from "../services/observe.services";
+
 import type { CreateObservationInput } from "../types";
 
 export function useCreateObservation() {
@@ -20,6 +21,9 @@ export function useCreateObservation() {
 
             return createObservation({ ...fields, imageKey: key });
         },
-        onSuccess: () => qc.invalidateQueries({ queryKey: querykey.observations.all }),
+        onSuccess: () => {
+            qc.invalidateQueries({ queryKey: querykey.observations.all });
+            qc.invalidateQueries({ queryKey: querykey.map.all });
+        },
     });
 }
