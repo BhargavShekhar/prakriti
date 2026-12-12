@@ -2,7 +2,7 @@ import axios from "axios";
 import type { AxiosRequestConfig } from "axios";
 
 const http = axios.create({
-    baseURL: import.meta.env.VITE_API_URL,
+    baseURL: import.meta.env.PROD ? "" : import.meta.env.VITE_API_URL,
     withCredentials: true, // sends the Better Auth cookie
 });
 
