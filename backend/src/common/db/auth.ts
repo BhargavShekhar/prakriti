@@ -38,7 +38,8 @@ export const auth = betterAuth({
     socialProviders: {
         google: {
             clientId: env.GOOGLE_CLIENT_ID,
-            clientSecret: env.GOOGLE_CLIENT_SECRET
+            clientSecret: env.GOOGLE_CLIENT_SECRET,
+            prompt: "select_account",
         }
     },
 

@@ -1,6 +1,6 @@
 # Prakriti
 
-The Expo app in `mobile/` and the web app in `frontend/` use the same Express API, PostgreSQL database and private S3 bucket. The web app includes the **Research** panel at `/admin`. Use Node 22.19 or a compatible newer release, pnpm for the original two packages, and npm for the standalone Expo package.
+The Expo app in `mobile/` and the web app in `frontend/` use the same Express API, PostgreSQL database and private S3 bucket. The web app includes the **Manage** tab at `/admin`. Use Node 22.19 or a compatible newer release, pnpm for the original two packages, and npm for the standalone Expo package.
 
 ## API and database
 
@@ -23,7 +23,7 @@ pnpm dev
 
 ## Web and researcher access
 
-Configure `frontend/.env` with `VITE_API_URL` pointing to the API origin and `VITE_FRONTEND_URL` pointing to the web origin. For production check the API rewrite in `frontend/vercel.json`.
+Configure `frontend/.env` with `VITE_API_URL` pointing to the API origin. Google sign-in returns to the web origin where it started. That origin must match the backend's `FRONTEND_URL`. For production check the API rewrite in `frontend/vercel.json`.
 
 ```sh
 cd frontend
@@ -37,7 +37,7 @@ Register a researcher using the web email or Google flow. Verify the account own
 UPDATE "user" SET "isAdmin" = true WHERE id = '<verified researcher user id>' RETURNING id;
 ```
 
-Sign out and sign back in, then open **Research** in the web header or visit [the local admin panel](http://localhost:5173/admin). The Expo student app does not include the research panel. Accounts without the role are redirected to the dashboard. To revoke access, set the same field to false. The server checks the role on each admin request. All researchers have access across packs and schools.
+Open **Manage** in the bottom navigation or visit [the local admin panel](http://localhost:5173/admin). If access is denied, check the signed-in account shown there. For Google, sign out and select the exact email linked to the admin account. Accounts with matching display names can have different permissions. After a role change, use **Check access again** or refresh the page. The Expo student app does not include the research panel. To revoke access, set the same field to false. The server checks the role on each admin request. All researchers have access across packs and schools.
 
 - **Create quiz** publishes a new pack to everyone in one operation. Add 1–25 questions with 2–6 distinct choices, one correct choice, a score and an optional explanation. The existing one-attempt-per-pack rule still applies.
 - Under **Create quiz → Published packs**, choose **Unpublish** and confirm to remove a pack from student lists and block new starts. Existing attempts, answers, scores and observations are retained. Expand **Unpublished** and choose **Republish** to restore the same pack.

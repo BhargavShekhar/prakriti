@@ -2,6 +2,7 @@ import { NavLink, Outlet, useNavigate } from "react-router";
 import {
     RiBookOpenLine,
     RiCameraLine,
+    RiFileEditLine,
     RiHome5Line,
     RiLeafLine,
     RiLogoutBoxRLine,
@@ -21,9 +22,11 @@ const tabs = [
     { to: "/leaderboard", label: "Ranks", icon: RiTrophyLine, end: false },
     { to: "/map", label: "Map", icon: RiMapPinLine, end: false },
 ];
+const manageTab = { to: "/admin", label: "Manage", icon: RiFileEditLine, end: false };
 
 export function AppShell() {
     const { data: session } = authClient.useSession();
+    const navigation = session?.user.isAdmin === true ? [...tabs, manageTab] : tabs;
     const navigate = useNavigate();
     const signout = useSignout();
 
@@ -44,7 +47,6 @@ export function AppShell() {
                         <span className="font-semibold">Prakriti</span>
                     </div>
 
-                    {session?.user.isAdmin && <NavLink className="font-medium text-primary" to="/admin">Research</NavLink>}
                     <Button variant="outline" size="sm" disabled={signout.isPending} onClick={handleSignout}>
                         <RiLogoutBoxRLine />
                         {signout.isPending ? "Signing out…" : "Sign out"}
@@ -64,7 +66,7 @@ export function AppShell() {
                 className="fixed inset-x-0 bottom-0 z-20 border-t bg-background/95 pb-[env(safe-area-inset-bottom)] backdrop-blur"
             >
                 <ul className="mx-auto flex max-w-lg">
-                    {tabs.map(({ to, label, icon: Icon, end }) => (
+                    {navigation.map(({ to, label, icon: Icon, end }) => (
                         <li key={to} className="flex-1">
                             <NavLink
                                 to={to}

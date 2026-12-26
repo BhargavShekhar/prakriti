@@ -10,7 +10,7 @@
     "dev": "tsx watch src/server.ts",
     "db:migrate": "prisma migrate dev --config prisma7.config.js",
     "db:deploy": "prisma migrate deploy --config prisma7.config.js",
-    "test:student": "tsx --test tests/student.test.ts",
+    "test:student": "tsx --test tests/student.test.ts tests/google-admin.test.ts",
     "db:generate": "prisma generate --config prisma7.config.js",
     "db:seed": "prisma db seed --config prisma7.config.js",
     "db:export-checkins": "tsx prisma/export-check-ins.ts"

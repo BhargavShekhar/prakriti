@@ -46,7 +46,7 @@ export const authService = {
     async signInWithGoogle() {
         const { data, error } = await authClient.signIn.social({
             provider: "google",
-            callbackURL: `${import.meta.env.VITE_FRONTEND_URL}/`
+            callbackURL: window.location.origin + "/",
         });
 
         if (error) {

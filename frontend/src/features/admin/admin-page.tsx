@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { Circle, CircleMarker, MapContainer, TileLayer } from "react-leaflet";
 import "leaflet/dist/leaflet.css";
-import { Navigate } from "react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { authClient } from "../../lib/auth-client";
 import { request } from "../../lib/api";
@@ -200,9 +199,26 @@ function Records({ kind }: { kind: "students" | "observations" }) {
 }
 
 export function AdminPage() {
-  const { data } = authClient.useSession();
+  const { data, refetch, isRefetching } = authClient.useSession();
   const [tab, setTab] = useState<"quizzes" | "students" | "observations">("quizzes");
-  if (!data?.user.isAdmin) return <Navigate to="/" replace />;
+  if (data?.user.isAdmin !== true) {
+    const account = data?.user.username ? "@" + data.user.username : data?.user.email;
+    return (
+      <section className="mx-auto mt-8 grid max-w-md gap-4 rounded-xl border p-6">
+        <h1 className="text-xl font-semibold">Admin access required</h1>
+        <p className="wrap-anywhere">
+          You’re signed in as <strong>{account}</strong>. This account doesn’t have admin access.
+        </p>
+        <p className="text-sm text-muted-foreground">
+          To switch accounts, sign out and choose the Google account with admin access.
+          If your access just changed, check again.
+        </p>
+        <Button disabled={isRefetching} onClick={() => refetch({ query: { disableCookieCache: true } })}>
+          {isRefetching ? "Checking…" : "Check access again"}
+        </Button>
+      </section>
+    );
+  }
   return (
     <main className="mx-auto grid max-w-4xl gap-6 p-4">
       <h1 className="text-2xl font-bold">Research desk</h1>
