@@ -1,3 +1,4 @@
+import { Celebration } from "../../../components/brand";
 import { Link } from "react-router";
 
 import { Badge } from "../../../components/ui/badge";
@@ -11,7 +12,8 @@ export function ResultView({ attempt }: { attempt: Attempt }) {
         <div className="mx-auto flex max-w-2xl flex-col gap-4 p-4">
             <Card>
                 <CardHeader className="items-center text-center">
-                    <p className="text-sm text-muted-foreground">{attempt.pack.name} quiz completed</p>
+                    <Celebration/>
+                    <p className="text-lg font-bold">{attempt.pack.name} quiz completed</p>
                     <CardTitle className="text-4xl">
                         {attempt.score} / {attempt.maxScore}
                     </CardTitle>
@@ -20,9 +22,8 @@ export function ResultView({ attempt }: { attempt: Attempt }) {
                     </p>
                 </CardHeader>
                 <CardContent className="flex justify-center">
-                    {/* Change "/" if your dashboard lives on another path */}
                     <Link to="/" className={buttonVariants({ variant: "outline" })}>
-                        Back to dashboard
+                        Back to home
                     </Link>
                 </CardContent>
             </Card>

@@ -1,103 +1,85 @@
-
-import type { ComponentType } from "react";
 import { Link } from "react-router";
-import {
-    RiBookOpenLine,
-    RiCameraLine,
-    RiMapPinLine,
-    RiTrophyLine,
-} from "@remixicon/react";
-
+import { ArrowRight, Camera, Heart, BookOpen, Sparkles } from "lucide-react";
 import { authClient } from "../../../lib/auth-client";
-import { Badge } from "../../../components/ui/badge";
-import { buttonVariants } from "../../../components/ui/button";
 import { QuizSection } from "../../quiz/components/quiz-section";
 import { useCheckIn } from "../../checkin/hooks/use-check-in";
-
-interface ExploreItem {
-    label: string;
-    description: string;
-    icon: ComponentType<{ className?: string }>;
-    to?: string;
-}
-
-const explore: ExploreItem[] = [
-    { label: "Observe", description: "Photograph plants and animals", icon: RiCameraLine, to: "/observe" },
-    { label: "Journal", description: "Your observations over time", icon: RiBookOpenLine, to: "/journal" },
-    { label: "Map", description: "See where your class explored", icon: RiMapPinLine, to: "/map" },
-    { label: "Leaderboard", description: "Top scores in your pack", icon: RiTrophyLine, to: "/leaderboard" },
-];
+import { useDiscovery } from "../../observe/hooks/use-discovery";
+import { useObservations } from "../../observe/hooks/use-observations";
+import { usePacks } from "../../packs/hooks/use-packs";
 
 export function Dashboard() {
-    const { data: session } = authClient.useSession();
-    const checkIn = useCheckIn();
-    const firstName = session?.user.name?.split(" ")[0] ?? "there";
+  const { data: session } = authClient.useSession();
+  const checkIn = useCheckIn();
+  const { draft, create } = useDiscovery();
+  const entries = useObservations();
+  const packs = usePacks();
+  const name = session?.user.name?.split(" ")[0] || "explorer";
 
-    return (
-        <div className="mx-auto flex max-w-5xl flex-col gap-8 p-4">
-            <section className="rounded-xl bg-primary p-6 text-primary-foreground">
-                <p className="text-sm opacity-80">Welcome back,</p>
-                <h1 className="text-2xl font-semibold">{firstName}</h1>
-                <p className="mt-1 text-sm opacity-90">What will you notice today?</p>
-            </section>
-
-            {checkIn.data?.status === "PENDING" && checkIn.data.questions.length > 0 && (
-                <Link
-                    to="/check-in"
-                    className="flex items-center justify-between gap-4 rounded-xl border border-primary/40 bg-primary/10 p-4"
-                >
-                    <div>
-                        <p className="font-medium">Nature check-in</p>
-                        <p className="text-sm text-muted-foreground">
-                            {checkIn.data.questions.length} short questions to start
-                        </p>
-                    </div>
-                    <span className={buttonVariants({ size: "sm" })}>Start</span>
-                </Link>
-            )}
-
-            <QuizSection />
-
-            <section aria-labelledby="explore-heading" className="flex flex-col gap-4">
-                <h2 id="explore-heading" className="text-xl font-semibold">
-                    Explore
-                </h2>
-                <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                    {explore.map(({ label, description, icon: Icon, to }) => {
-                        const content = (
-                            <>
-                                <div className="flex items-center justify-between">
-                                    <span className="flex size-9 items-center justify-center rounded-full bg-primary/10 text-primary">
-                                        <Icon className="size-5" />
-                                    </span>
-                                    {!to && <Badge variant="secondary">Soon</Badge>}
-                                </div>
-                                <div>
-                                    <p className="font-medium">{label}</p>
-                                    <p className="text-sm text-muted-foreground">{description}</p>
-                                </div>
-                            </>
-                        );
-
-                        return to ? (
-                            <Link
-                                key={label}
-                                to={to}
-                                className="flex flex-col gap-3 rounded-xl border p-4 transition hover:bg-muted"
-                            >
-                                {content}
-                            </Link>
-                        ) : (
-                            <div
-                                key={label}
-                                className="flex flex-col gap-3 rounded-xl border border-dashed p-4 opacity-70"
-                            >
-                                {content}
-                            </div>
-                        );
-                    })}
-                </div>
-            </section>
-        </div>
-    );
+  return (
+    <div className="dashboard">
+      <section className="river">
+        <h1>Hi, {name}!</h1>
+        <p>What will you spot today?</p>
+        {packs.data?.length === 0 ? (
+          <p className="text-sm">Ask your teacher to publish a pack to start collecting photos.</p>
+        ) : (
+          <Link to="/observe" className="camera-link">
+            <Camera size={22} />
+            {create.isPending
+              ? "Saving…"
+              : draft.photo && !create.isSuccess
+                ? "Continue discovery"
+                : "Add photo"}
+          </Link>
+        )}
+      </section>
+      {checkIn.data?.status === "PENDING" && checkIn.data.questions.length > 0 && (
+        <Link className="checkin-link" to="/check-in">
+          <Heart fill="#ff9477" stroke="#9e442e" size={26} />
+          <strong>Nature check-in</strong>
+          <span>How do you feel about nature today?</span>
+          <ArrowRight className="ml-auto" />
+        </Link>
+      )}
+      {checkIn.error && (
+        <button className="text-primary" onClick={() => checkIn.refetch()}>
+          Try loading your check-in again
+        </button>
+      )}
+      <section>
+        <h2 className="section-heading">
+          <Sparkles fill="#ffd154" color="#975816" />
+          Nature quizzes
+        </h2>
+        <QuizSection />
+      </section>
+      <section>
+        <h2 className="section-heading">
+          <BookOpen color="#217557" />
+          My journal
+          <Link
+            to="/journal"
+            className="ml-auto flex items-center gap-2 text-base tracking-normal text-primary"
+          >
+            Open journal <ArrowRight size={17} />
+          </Link>
+        </h2>
+        {entries.isPending ? (
+          <p>Opening your journal…</p>
+        ) : entries.isError ? (
+          <button onClick={() => entries.refetch()}>Try loading your journal again</button>
+        ) : entries.data.length ? (
+          <div className="recent">
+            {entries.data.slice(0, 4).map((entry) => (
+              <Link key={entry.id} to="/journal">
+                <img src={entry.imageUrl} alt={entry.nameGuess || entry.pack.name} />
+              </Link>
+            ))}
+          </div>
+        ) : (
+          <p className="text-muted-foreground">Your first discovery will appear here when you add a photo.</p>
+        )}
+      </section>
+    </div>
+  );
 }

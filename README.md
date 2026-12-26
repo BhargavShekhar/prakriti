@@ -23,6 +23,10 @@ pnpm dev
 
 ## Web and researcher access
 
+<img src="frontend/preview/signin.webp" width="420" alt="Prakriti sign-in"> <img src="frontend/preview/home.webp" width="420" alt="Explorer home with sample packs">
+
+On both apps, **Observe** guides students through **Photo → Identify → Share**. Leaving an unfinished discovery keeps the draft in memory for the signed-in student. Choose **Continue discovery** on Home to resume. Reloading the browser, closing the app or signing out can clear the draft. Students can check a quiz answer once and pause between questions.
+
 Configure `frontend/.env` with `VITE_API_URL` pointing to the API origin. Google sign-in returns to the web origin where it started. That origin must match the backend's `FRONTEND_URL`. For production check the API rewrite in `frontend/vercel.json`.
 
 ```sh
@@ -37,7 +41,7 @@ Register a researcher using the web email or Google flow. Verify the account own
 UPDATE "user" SET "isAdmin" = true WHERE id = '<verified researcher user id>' RETURNING id;
 ```
 
-Open **Manage** in the bottom navigation or visit [the local admin panel](http://localhost:5173/admin). If access is denied, check the signed-in account shown there. For Google, sign out and select the exact email linked to the admin account. Accounts with matching display names can have different permissions. After a role change, use **Check access again** or refresh the page. The Expo student app does not include the research panel. To revoke access, set the same field to false. The server checks the role on each admin request. All researchers have access across packs and schools.
+Open **Manage** in the top navigation (bottom bar on smaller screens) or visit [the local admin panel](http://localhost:5173/admin). If access is denied, check the signed-in account shown there. For Google, sign out and select the exact email linked to the admin account. Accounts with matching display names can have different permissions. After a role change, use **Check access again** or refresh the page. The Expo student app does not include the research panel. To revoke access, set the same field to false. The server checks the role on each admin request. All researchers have access across packs and schools.
 
 - **Create quiz** publishes a new pack to everyone in one operation. Add 1–25 questions with 2–6 distinct choices, one correct choice, a score and an optional explanation. The existing one-attempt-per-pack rule still applies.
 - Under **Create quiz → Published packs**, choose **Unpublish** and confirm to remove a pack from student lists and block new starts. Existing attempts, answers, scores and observations are retained. Expand **Unpublished** and choose **Republish** to restore the same pack.
@@ -45,7 +49,7 @@ Open **Manage** in the bottom navigation or visit [the local admin panel](http:/
 
 ## Expo for students
 
-<img src="mobile/preview/signup.png" width="240" alt="Student registration"> <img src="mobile/preview/home.png" width="240" alt="Explorer home"> <img src="mobile/preview/result.png" width="240" alt="Quiz results">
+<img src="mobile/preview/home.png" width="240" alt="Explorer home"> <img src="mobile/preview/identify.png" width="240" alt="Identifying a discovery with a sample photo"> <img src="mobile/preview/result.png" width="240" alt="Quiz results">
 
 Create `mobile/.env` from `mobile/.env.example`. Set `EXPO_PUBLIC_API_URL` to the reachable API origin without `/api`. On a phone, localhost points to the phone. Use your computer's LAN IP for local development and check the API's `/health` endpoint from the phone. Use an HTTPS API for a standalone build. Review the default app identifier `org.prakriti.explorer` before distribution.
 

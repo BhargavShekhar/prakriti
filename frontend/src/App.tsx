@@ -1,3 +1,4 @@
+import { lazy, Suspense } from "react";
 import { Navigate, Route, Routes } from "react-router";
 import { AppShell } from "./components/app-shell";
 import { Dashboard } from "./features/dashboard/components/dashboard";
@@ -9,8 +10,8 @@ import { LeaderboardPage } from "./features/leaderboard/pages/leaderboard-page";
 import { ObservePage } from "./features/observe/pages/observe-page";
 import { JournalPage } from "./features/observe/pages/journal-page";
 import { CheckInPage } from "./features/checkin/pages/check-in-page";
-import { AdminPage } from "./features/admin/admin-page";
-import { MapPage } from "./features/map/pages/map-page";
+const AdminPage = lazy(() => import("./features/admin/admin-page").then((m) => ({ default: m.AdminPage })));
+const MapPage = lazy(() => import("./features/map/pages/map-page").then((m) => ({ default: m.MapPage })));
 
 function App() {
   return (
@@ -23,20 +24,34 @@ function App() {
         }
       >
         <Route path="/" element={<Dashboard />} />
-        <Route path="/admin" element={<AdminPage />} />
+        <Route
+          path="/admin"
+          element={
+            <Suspense fallback={<p role="status">Loading…</p>}>
+              <AdminPage />
+            </Suspense>
+          }
+        />
         <Route path="/observe" element={<ObservePage />} />
         <Route path="/journal" element={<JournalPage />} />
         <Route path="/leaderboard" element={<LeaderboardPage />} />
         <Route path="/quiz/:attemptId" element={<QuizPage />} />
         <Route path="/check-in" element={<CheckInPage />} />
-        <Route path="/map" element={<MapPage />} />
+        <Route
+          path="/map"
+          element={
+            <Suspense fallback={<p role="status">Loading…</p>}>
+              <MapPage />
+            </Suspense>
+          }
+        />
       </Route>
 
       <Route path="/sign-in" element={<SigninForm />} />
       <Route path="/sign-up" element={<SignupForm />} />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
-  )
+  );
 }
 
-export default App
+export default App;

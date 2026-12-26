@@ -1,337 +1,407 @@
-
-import { useEffect, useMemo, useState } from "react";
-import type { FormEvent } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
-import { RiMapPinLine } from "@remixicon/react";
-
-import { Alert, AlertDescription } from "../../../components/ui/alert";
+import { Camera, ImagePlus, MapPin, Check } from "lucide-react";
+import { Celebration } from "../../../components/brand";
 import { Button, buttonVariants } from "../../../components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "../../../components/ui/card";
 import { Input } from "../../../components/ui/input";
 import { getPreciseLocation } from "../../../lib/geo";
-import type { PreciseLocation } from "../../../lib/geo";
 import { usePacks } from "../../packs/hooks/use-packs";
-import { useCreateObservation } from "../hooks/use-create-observation";
+import { useDiscovery } from "../hooks/use-discovery";
 
-import type { Category, PhotoType } from "../types";
-
-const PHOTO_TYPES: { value: PhotoType; label: string }[] = [
-    { value: "WHOLE", label: "Whole" },
-    { value: "CLOSE_UP", label: "Close-up" },
-    { value: "HABITAT", label: "Habitat" },
-];
-
-const CATEGORIES: { value: Category; label: string }[] = [
-    { value: "PLANT", label: "Plant" },
-    { value: "FUNGI", label: "Fungi" },
-    { value: "BIRD", label: "Bird" },
-    { value: "ANIMAL", label: "Animal" },
-    { value: "OTHER", label: "Other" },
-];
-
-const SPOTS: Record<string, string[]> = {
-    varanasi: ["ghat steps", "river edge", "garden"],
-    mountain: ["forest", "stream", "meadow"],
+const categories = { PLANT: "Plant", BIRD: "Bird", ANIMAL: "Animal", FUNGI: "Fungi", OTHER: "Other" };
+const views = { WHOLE: "Whole", CLOSE_UP: "Close-up", HABITAT: "Habitat" };
+const spots: Record<string, string[]> = {
+  varanasi: ["Ghat steps", "River edge", "Garden"],
+  mountain: ["Forest", "Stream", "Meadow"],
 };
+const steps = ["Photo", "Identify", "Share"];
 
-const labelClass = "text-sm font-medium";
-const textareaClass =
-    "min-h-20 w-full rounded-lg border bg-transparent p-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring";
+function Choices<T extends string>({
+  label,
+  choices,
+  value,
+  change,
+}: {
+  label: string;
+  choices: Record<T, string>;
+  value: string;
+  change: (v: T) => void;
+}) {
+  return (
+    <fieldset>
+      <legend className="mb-2 font-extrabold">{label}</legend>
+      <div className="flex flex-wrap gap-2">
+        {(Object.keys(choices) as T[]).map((key) => (
+          <Button
+            type="button"
+            key={key}
+            size="sm"
+            variant={key === value ? "default" : "outline"}
+            aria-pressed={key === value}
+            onClick={() => change(key)}
+          >
+            {key === value && <Check />}
+            {choices[key]}
+          </Button>
+        ))}
+      </div>
+    </fieldset>
+  );
+}
 
 export function ObservePage() {
-    const packs = usePacks();
-    const create = useCreateObservation();
+  const packs = usePacks();
+  const { draft, update, create, reset } = useDiscovery();
+  const { photo, pack, category, photoType, nameGuess, spot, elevation, waterLevel, wonder, loc } = draft;
+  const available = packs.data?.some((p) => p.slug === pack);
+  const step = draft.step === 2 && !available ? 1 : draft.step;
+  const [locating, locatingNow] = useState(false);
+  const [message, setMessage] = useState("");
+  const heading = useRef<HTMLHeadingElement>(null);
+  const [saved, setSaved] = useState(false);
+  const preview = useCallback(
+    (node: HTMLImageElement | null) => {
+      if (!node || !photo) return;
+      const url = URL.createObjectURL(photo);
+      node.src = url;
+      return () => URL.revokeObjectURL(url);
+    },
+    [photo],
+  );
+  useEffect(() => {
+    window.scrollTo(0, 0);
+    heading.current?.focus({ preventScroll: true });
+  }, [step, saved]);
 
-    const [pack, setPack] = useState<string | null>(null);
-    const [photoType, setPhotoType] = useState<PhotoType>("WHOLE");
-    const [category, setCategory] = useState<Category>("PLANT");
-    const [photo, setPhoto] = useState<File | null>(null);
-    const [nameGuess, setNameGuess] = useState("");
-    const [spot, setSpot] = useState("");
-    const [elevation, setElevation] = useState("");
-    const [waterLevel, setWaterLevel] = useState("");
-    const [wonder, setWonder] = useState("");
-    const [loc, setLoc] = useState<PreciseLocation | null>(null);
-    const [locating, setLocating] = useState(false);
-    const [locError, setLocError] = useState<string | null>(null);
-
-    const slug = pack ?? packs.data?.[0]?.slug;
-
-    const preview = useMemo(() => (photo ? URL.createObjectURL(photo) : null), [photo]);
-    useEffect(() => () => {
-        if (preview) URL.revokeObjectURL(preview);
-    }, [preview]);
-
-    function resetForm() {
-        create.reset();
-        setPhotoType("WHOLE");
-        setCategory("PLANT");
-        setPhoto(null);
-        setNameGuess("");
-        setSpot("");
-        setElevation("");
-        setWaterLevel("");
-        setWonder("");
-        setLoc(null);
-        setLocError(null);
+  const locationRun = useRef(0);
+  useEffect(
+    () => () => {
+      locationRun.current++;
+    },
+    [],
+  );
+  async function locate() {
+    const run = ++locationRun.current;
+    locatingNow(true);
+    setMessage("");
+    const found = await getPreciseLocation();
+    if (run !== locationRun.current) return;
+    locatingNow(false);
+    if (!found || found.accuracy > 100) {
+      setMessage("We couldn’t get a close reading. Try outside or send without a location.");
+      return;
     }
+    update({
+      loc: found,
+      elevation:
+        pack === "mountain" && !elevation && found.altitude !== null
+          ? String(Math.max(0, Math.round(found.altitude)))
+          : elevation,
+    });
+  }
 
-    async function handleLocate() {
-        setLocating(true);
-        setLocError(null);
-
-        const found = await getPreciseLocation(15000);
-        setLocating(false);
-
-        if (!found) {
-            setLocError("Could not get your location. You can still save without it.");
-            return;
-        }
-
-        setLoc(found);
-
-        if (found.accuracy > 100) {
-            setLocError(
-                `This location is rough (about ${Math.round(found.accuracy)} m). A phone with GPS switched on, outdoors, works best.`
-            );
-        }
-
-        // Altitude is often missing, so the elevation box stays editable
-        if (found.altitude !== null && slug === "mountain" && !elevation) {
-            setElevation(String(Math.max(0, Math.round(found.altitude))));
-        }
+  function choose(file?: File) {
+    if (!file) return;
+    if (file.type && !file.type.startsWith("image/")) {
+      setMessage("Choose a photo from your device.");
+      return;
     }
+    setMessage("");
+    update({ photo: file, loc: null });
+  }
 
-    function handleSubmit(e: FormEvent) {
+  const canProceed = step === 0 ? !!photo : !!category && available;
+  if (saved)
+    return (
+      <section className="mx-auto grid max-w-lg justify-items-center gap-5 rounded-3xl p-8 text-center">
+        <Celebration />
+        <h1 ref={heading} tabIndex={-1}>
+          Discovery saved!
+        </h1>
+        <p>You’ve added a new page to your nature journal.</p>
+        <Link className={buttonVariants()} to="/journal">
+          See my journal
+        </Link>
+        <Button variant="outline" onClick={() => setSaved(false)}>
+          Add another
+        </Button>
+      </section>
+    );
+  if (packs.isPending) return <p role="status">Finding your nature packs…</p>;
+  if (packs.isError) return <Button onClick={() => packs.refetch()}>Try loading packs again</Button>;
+  if (!packs.data.length)
+    return (
+      <div className="mx-auto grid max-w-lg gap-5 text-center">
+        <h1>No nature packs yet</h1>
+        <p>Ask your teacher to publish a pack before adding a discovery.</p>
+        <Button onClick={() => packs.refetch()}>Refresh</Button>
+      </div>
+    );
+
+  return (
+    <form
+      className="mx-auto grid max-w-2xl gap-5"
+      onSubmit={(e) => {
         e.preventDefault();
-        if (!photo || !slug) return;
-
-        create.mutate({
-            packSlug: slug,
-            photoType,
-            category,
+        if (!canProceed || locating || create.isPending) return;
+        if (step < 2) {
+          update({ step: step + 1 });
+          return;
+        }
+        if (!photo || !category) return;
+        create.mutate(
+          {
             photo,
+            packSlug: pack,
+            category,
+            photoType,
             nameGuess,
             spot,
+            wonder,
             elevationM: elevation ? Number(elevation) : null,
             waterLevel,
-            wonder,
             lat: loc?.lat ?? null,
             lng: loc?.lng ?? null,
             accuracy: loc ? Math.round(loc.accuracy) : null,
-        });
-    }
-
-    if (create.isSuccess) {
-        return (
-            <div className="mx-auto flex max-w-lg flex-col gap-4 p-4">
-                <Card>
-                    <CardHeader className="items-center text-center">
-                        <CardTitle>Observation saved</CardTitle>
-                        <p className="text-sm text-muted-foreground">Nice noticing!</p>
-                    </CardHeader>
-                    <CardContent className="flex justify-center gap-2">
-                        <Button onClick={resetForm}>Add another</Button>
-                        <Link to="/" className={buttonVariants({ variant: "outline" })}>
-                            Back to dashboard
-                        </Link>
-                    </CardContent>
-                </Card>
-            </div>
+          },
+          {
+            onSuccess: () => {
+              reset();
+              setSaved(true);
+            },
+          },
         );
-    }
-
-    return (
-        <form onSubmit={handleSubmit} className="mx-auto flex max-w-lg flex-col gap-5 p-4">
-            <div className="flex items-center justify-between">
-                <h1 className="text-xl font-semibold">New observation</h1>
-                <Link to="/" className={buttonVariants({ variant: "outline", size: "sm" })}>
-                    Cancel
-                </Link>
+      }}
+    >
+      <div className="flex items-center justify-between gap-2">
+        <h1 ref={heading} tabIndex={-1} className="outline-none">
+          New discovery
+        </h1>
+        {photo && (
+          <Button
+            type="button"
+            size="sm"
+            variant="ghost"
+            disabled={create.isPending || locating}
+            onClick={() => {
+              if (window.confirm("Discard your photo and notes?")) {
+                reset();
+                setMessage("");
+              }
+            }}
+          >
+            Discard
+          </Button>
+        )}
+      </div>
+      <ol className="grid grid-cols-3 gap-2">
+        {steps.map((label, i) => (
+          <li
+            key={label}
+            aria-current={i === step ? "step" : undefined}
+            className={i <= step ? "font-extrabold text-primary" : "text-muted-foreground"}
+          >
+            {i + 1}. {label}
+            <div className="mt-2 overflow-hidden rounded-full bg-muted">
+              <div
+                className="h-2 origin-left rounded-full bg-primary transition-transform duration-300"
+                style={{ transform: i <= step ? "scaleX(1)" : "scaleX(0)" }}
+              />
             </div>
-
-            <div className="flex flex-col gap-2">
-                <span className={labelClass}>Pack</span>
-                <div className="flex flex-wrap gap-2">
-                    {packs.data?.map((p) => (
-                        <Button
-                            key={p.id}
-                            type="button"
-                            size="sm"
-                            variant={p.slug === slug ? "default" : "outline"}
-                            onClick={() => {
-                                setPack(p.slug);
-                                setSpot("");
-                            }}
-                        >
-                            {p.name}
-                        </Button>
-                    ))}
-                </div>
-            </div>
-
-            <div className="flex flex-col gap-2">
-                <span className={labelClass}>What is it?</span>
-                <div className="flex flex-wrap gap-2">
-                    {CATEGORIES.map((c) => (
-                        <Button
-                            key={c.value}
-                            type="button"
-                            size="sm"
-                            variant={category === c.value ? "default" : "outline"}
-                            onClick={() => setCategory(c.value)}
-                        >
-                            {c.label}
-                        </Button>
-                    ))}
-                </div>
-            </div>
-
-            <div className="flex flex-col gap-2">
-                <span className={labelClass}>Photo type</span>
-                <div className="grid grid-cols-3 gap-2">
-                    {PHOTO_TYPES.map((t) => (
-                        <Button
-                            key={t.value}
-                            type="button"
-                            variant={photoType === t.value ? "default" : "outline"}
-                            onClick={() => setPhotoType(t.value)}
-                        >
-                            {t.label}
-                        </Button>
-                    ))}
-                </div>
-            </div>
-
-            <div className="flex flex-col gap-2">
-                <label htmlFor="photo" className={labelClass}>
-                    Photo
-                </label>
-                <Input
-                    id="photo"
-                    type="file"
-                    accept="image/*"
-                    onChange={(e) => setPhoto(e.target.files?.[0] ?? null)}
-                />
-                {preview && (
-                    <img src={preview} alt="Selected observation" className="max-h-64 rounded-lg border object-contain" />
+          </li>
+        ))}
+      </ol>
+      <fieldset
+        disabled={create.isPending}
+        key={step}
+        className="reveal grid min-w-0 gap-5 rounded-3xl bg-card p-5 sm:p-7"
+      >
+        {step === 0 ? (
+          <>
+            <h2>What did you spot?</h2>
+            <p className="text-muted-foreground">
+              Photograph nature only. Keep faces, homes and name tags out of the picture.
+            </p>
+            <label className="relative grid min-h-52 cursor-pointer place-items-center rounded-2xl border-2 border-dashed border-primary/40 bg-secondary/60 p-4 text-center font-extrabold focus-within:ring-3">
+              {photo ? (
+                <img className="max-h-64 rounded-xl" ref={preview} alt="Your discovery" />
+              ) : (
+                <span>
+                  <ImagePlus className="mx-auto mb-3 text-primary" size={54} />
+                  Choose a photo
+                </span>
+              )}
+              {photo && <span className="mt-2">Change photo</span>}
+              <input
+                className="absolute inset-0 w-full cursor-pointer opacity-0"
+                type="file"
+                accept="image/*"
+                onChange={(e) => choose(e.target.files?.[0])}
+              />
+            </label>
+            <label className="relative flex min-h-12 cursor-pointer items-center justify-center gap-2 rounded-xl border font-bold focus-within:ring-3 md:hidden">
+              <Camera />
+              Take a photo
+              <input
+                type="file"
+                accept="image/*"
+                capture="environment"
+                className="absolute inset-0 w-full opacity-0"
+                onChange={(e) => choose(e.target.files?.[0])}
+              />
+            </label>
+          </>
+        ) : (
+          <>
+            <div className="flex items-center gap-4">
+              <img
+                className="size-20 rounded-2xl bg-muted object-contain"
+                ref={preview}
+                alt="Your discovery"
+              />
+              <div>
+                <h2>
+                  {step === 1 ? "Tell us about your find" : nameGuess || (category && categories[category])}
+                </h2>
+                {step === 2 && (
+                  <p>
+                    {packs.data.find((p) => p.slug === pack)?.name} · {category && categories[category]} ·{" "}
+                    {views[photoType]}
+                  </p>
                 )}
+              </div>
             </div>
-
-            <div className="flex flex-col gap-2">
-                <label htmlFor="name" className={labelClass}>
-                    What do I think it is?
-                </label>
-                <Input
-                    id="name"
+            {step === 1 ? (
+              <>
+                <Choices
+                  label="Which nature pack is this for?"
+                  choices={Object.fromEntries(packs.data.map((p) => [p.slug, p.name]))}
+                  value={pack}
+                  change={(slug) => {
+                    if (slug !== pack) update({ pack: slug, spot: "", waterLevel: "", elevation: "" });
+                  }}
+                />
+                <Choices
+                  label="What kind of find?"
+                  value={category}
+                  choices={categories}
+                  change={(category) => update({ category })}
+                />
+                <Choices
+                  label="Photo view"
+                  choices={views}
+                  value={photoType}
+                  change={(photoType) => update({ photoType })}
+                />
+                <label className="grid gap-2">
+                  Your best guess (optional)
+                  <Input
+                    placeholder="Maybe a kingfisher?"
                     value={nameGuess}
                     maxLength={100}
-                    onChange={(e) => setNameGuess(e.target.value)}
-                />
-            </div>
-
-            {slug && SPOTS[slug] && (
-                <div className="flex flex-col gap-2">
-                    <span className={labelClass}>Where?</span>
-                    <div className="flex flex-wrap gap-2">
-                        {SPOTS[slug].map((s) => (
-                            <Button
-                                key={s}
-                                type="button"
-                                size="sm"
-                                className="capitalize"
-                                variant={spot === s ? "default" : "outline"}
-                                onClick={() => setSpot(spot === s ? "" : s)}
-                            >
-                                {s}
-                            </Button>
-                        ))}
-                    </div>
-                </div>
-            )}
-
-            <div className="flex flex-col gap-2">
-                <span className={labelClass}>Location (optional)</span>
-                <div className="flex items-center gap-2">
-                    <Button
-                        type="button"
-                        size="sm"
-                        variant={loc ? "default" : "outline"}
-                        disabled={locating}
-                        onClick={handleLocate}
-                    >
-                        <RiMapPinLine />
-                        {locating
-                            ? "Finding you…"
-                            : loc
-                              ? `Location added (±${Math.round(loc.accuracy)} m)`
-                              : "Add my location"}
-                    </Button>
-                    {loc && (
-                        <Button type="button" size="sm" variant="ghost" onClick={() => setLoc(null)}>
-                            Remove
-                        </Button>
-                    )}
-                </div>
-                <p className="text-xs text-muted-foreground">
-                    Your exact location is saved for the research project. Other students only see a rough area on
-                    the map.
-                </p>
-                {locError && <p className="text-xs text-destructive">{locError}</p>}
-            </div>
-
-            {slug === "mountain" && (
-                <div className="flex flex-col gap-2">
-                    <label htmlFor="elevation" className={labelClass}>
-                        Elevation (metres)
-                    </label>
-                    <Input
-                        id="elevation"
-                        type="number"
-                        min={0}
-                        max={9000}
-                        value={elevation}
-                        onChange={(e) => setElevation(e.target.value)}
-                    />
-                </div>
-            )}
-
-            {slug === "varanasi" && (
-                <div className="flex flex-col gap-2">
-                    <label htmlFor="water" className={labelClass}>
-                        Water level (Ganga only)
-                    </label>
-                    <Input
-                        id="water"
-                        value={waterLevel}
-                        maxLength={60}
-                        onChange={(e) => setWaterLevel(e.target.value)}
-                    />
-                </div>
-            )}
-
-            <div className="flex flex-col gap-2">
-                <label htmlFor="wonder" className={labelClass}>
-                    I wonder…
+                    onChange={(e) => update({ nameGuess: e.target.value })}
+                  />
                 </label>
-                <textarea
-                    id="wonder"
-                    className={textareaClass}
+              </>
+            ) : (
+              <>
+                <label className="grid gap-2">
+                  What did you notice or wonder? (optional)
+                  <textarea
+                    className="min-h-24 rounded-xl border border-input bg-white p-3"
+                    placeholder="It was waiting on a branch…"
                     value={wonder}
                     maxLength={500}
-                    onChange={(e) => setWonder(e.target.value)}
-                />
-            </div>
-
-            {create.isError && (
-                <Alert variant="destructive">
-                    <AlertDescription>{create.error.message}</AlertDescription>
-                </Alert>
+                    onChange={(e) => update({ wonder: e.target.value })}
+                  />
+                </label>
+                {spots[pack] && (
+                  <details open={!!(spot || elevation || waterLevel)}>
+                    <summary className="py-2 font-bold text-primary">Field notes (optional)</summary>
+                    <div className="grid gap-3 py-3">
+                      <Choices
+                        label="Where?"
+                        choices={Object.fromEntries(spots[pack].map((s) => [s.toLowerCase(), s]))}
+                        value={spot}
+                        change={(s) => update({ spot: spot === s ? "" : s })}
+                      />
+                      {pack === "mountain" && (
+                        <label>
+                          Elevation (m)
+                          <Input
+                            type="number"
+                            min="0"
+                            max="9000"
+                            value={elevation}
+                            onChange={(e) => update({ elevation: e.target.value })}
+                          />
+                        </label>
+                      )}
+                      {pack === "varanasi" && (
+                        <label>
+                          Water level (Ganga only)
+                          <Input
+                            maxLength={60}
+                            value={waterLevel}
+                            onChange={(e) => update({ waterLevel: e.target.value })}
+                          />
+                        </label>
+                      )}
+                    </div>
+                  </details>
+                )}
+                <div className="grid gap-3 rounded-2xl bg-secondary p-4">
+                  <strong>Location (optional)</strong>
+                  <p>
+                    Only add this at the spot with permission. Researchers get your precise location. Others
+                    may see the wider area on the map.
+                  </p>
+                  {loc ? (
+                    <Button type="button" variant="outline" onClick={() => update({ loc: null })}>
+                      Remove location (±{Math.round(loc.accuracy)} m)
+                    </Button>
+                  ) : (
+                    <Button type="button" variant="outline" disabled={locating} onClick={locate}>
+                      <MapPin />
+                      {locating ? "Finding you…" : "Add my location"}
+                    </Button>
+                  )}
+                </div>
+                <p>Your photo and notes go to your journal and the research team.</p>
+              </>
             )}
-
-            <Button type="submit" disabled={!photo || !slug || create.isPending}>
-                {create.isPending ? "Saving…" : "Save observation"}
+          </>
+        )}
+        {step === 1 && !canProceed && (
+          <p className="text-sm text-muted-foreground">
+            Choose a nature pack and a kind of find to continue.
+          </p>
+        )}
+        {message && <p role="status">{message}</p>}
+        {create.error && (
+          <p role="alert" className="text-destructive">
+            {create.error.message}
+          </p>
+        )}
+        <div className="flex gap-3">
+          {step > 0 && (
+            <Button
+              variant="outline"
+              type="button"
+              disabled={locating}
+              onClick={() => {
+                update({ step: step - 1 });
+                setMessage("");
+              }}
+            >
+              Back
             </Button>
-        </form>
-    );
+          )}
+          <Button className="flex-1" type="submit" disabled={!canProceed || locating || create.isPending}>
+            {step < 2 ? "Next" : create.isPending ? "Sending…" : "Send discovery"}
+          </Button>
+        </div>
+      </fieldset>
+    </form>
+  );
 }

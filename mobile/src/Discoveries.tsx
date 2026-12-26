@@ -17,12 +17,20 @@ export function Discoveries() {
   return (
     <Page>
       <Title>Discovery map</Title>
-      <Hint>Pins show areas about 1 km across. Rare finds stay hidden. Tap a pin for details.</Hint>
-      <View style={s.wrap}>
-        {Object.entries({ "": "All finds", ...categories, quiz: "Quizzes" }).map(([id, title]) => (
-          <Chip key={id} title={title} active={filter === id} onPress={() => set(id)} />
-        ))}
+      <Hint>
+        Pins show areas about 1 km across. Researchers can hide sensitive finds. Tap a pin for details.
+      </Hint>
+      <View style={s.row}>
+        <Chip title="Finds" active={!quiz} onPress={() => set("")} />
+        <Chip title="Quizzes" active={quiz} onPress={() => set("quiz")} />
       </View>
+      {!quiz && (
+        <View style={s.wrap}>
+          {Object.entries({ "": "All", ...categories }).map(([id, title]) => (
+            <Chip key={id} title={title} active={filter === id} onPress={() => set(id)} />
+          ))}
+        </View>
+      )}
       {!cells ? (
         <Loading {...data} />
       ) : !cells.length ? (

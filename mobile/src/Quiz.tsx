@@ -56,7 +56,7 @@ export function QuizList({ open, go }: { open: (id: string) => void; go: Go }) {
   return (
     <Page>
       <Title>Nature quizzes</Title>
-      <Hint>Pick a pack. Your answers are saved as you play.</Hint>
+      <Hint>One try per quiz. You can pause and come back. Checked answers are final.</Hint>
       {!packs.data.length && <T>No quizzes yet. Check back soon.</T>}
       {packs.data.map((p, i) => {
         const attempt = attempts.data?.find((a) => a.packSlug === p.slug);
@@ -150,6 +150,9 @@ function Options({
             key={o.id}
             selected={selected}
             disabled={disabled}
+            label={
+              answer ? (correct ? "Correct answer. " : selected ? "Your answer. " : "") + o.text : undefined
+            }
             onPress={() => {
               if (!answer) choose(o.id);
             }}
@@ -266,14 +269,19 @@ export function Quiz({ id, leave }: { id: string; leave: () => void }) {
           </View>
           <Options question={q} choose={select} value={selected} disabled={action.busy} answer={answer} />
           {answer && (
-            <Motion style={[s.card, { backgroundColor: answer.isCorrect ? c.mint : c.peach }]}>
-              <T bold>
-                {answer.isCorrect
-                  ? `Great work! +${answer.pointsAwarded} points`
-                  : "Good try! Look for the tick."}
-              </T>
-              {answer.explanation && <T>{answer.explanation}</T>}
-            </Motion>
+            <View accessibilityLiveRegion="polite">
+              <Motion style={[s.card, { backgroundColor: answer.isCorrect ? c.mint : c.peach }]}>
+                {answer.isCorrect && <Celebration />}
+                <T bold>
+                  {answer.isCorrect
+                    ? `Great work! +${answer.pointsAwarded} points`
+                    : "Good try! The answer is " +
+                      q.options.find((o) => o.id === answer.correctOptionId)?.text +
+                      "."}
+                </T>
+                {answer.explanation && <T>{answer.explanation}</T>}
+              </Motion>
+            </View>
           )}
         </>
       ) : (
@@ -338,6 +346,9 @@ export function CheckInForm({ go }: { go: Go }) {
       </View>
       <Hint>1 means far away. 5 means very close.</Hint>
       <ErrorText message={action.error} />
+      {questions.some((q) => !answers[q.id]) && (
+        <Hint>Choose an answer for every question before sending.</Hint>
+      )}
       <Btn
         title="Send check-in"
         busy={action.busy}

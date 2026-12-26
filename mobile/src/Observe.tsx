@@ -6,6 +6,7 @@ import { Camera, CheckCircle2, Images, Send } from "lucide-react-native";
 import { api, type Go, type LocationFix, type Pack, useData } from "./api";
 import {
   Btn,
+  Celebration,
   Chip,
   ErrorText,
   Field,
@@ -70,21 +71,47 @@ async function upload(uri: string) {
   return key;
 }
 
-export function Observe({ done }: { done: () => void }) {
-  const packs = useData<Pack[]>("packs");
-  const [photo, setPhoto] = useState("");
-  const [category, setCategory] = useState("OTHER");
-  const [photoType, setType] = useState("WHOLE");
-  const [pack, setPack] = useState("");
-  const [nameGuess, setName] = useState("");
-  const [spot, setSpot] = useState("");
-  const [wonder, setWonder] = useState("");
-  const [waterLevel, setWater] = useState("");
-  const [elevation, setElevation] = useState("");
-  const [extra, setExtra] = useState(false);
-  const [fix, setFix] = useState<LocationFix | null>(null);
-  const pick = useAction();
+const blank = {
+  photo: "",
+  category: "",
+  photoType: "WHOLE",
+  pack: "",
+  nameGuess: "",
+  spot: "",
+  wonder: "",
+  waterLevel: "",
+  elevation: "",
+  extra: false,
+  fix: null as LocationFix | null,
+  step: 0,
+};
+
+export function useDiscovery() {
+  const [draft, setDraft] = useState(blank);
   const save = useAction();
+  function update(value: Partial<typeof blank>) {
+    setDraft((old) => ({ ...old, ...value }));
+  }
+  function reset() {
+    setDraft(blank);
+    save.clear();
+  }
+  return { draft, save, update, reset };
+}
+
+export function Observe({
+  done,
+  discovery,
+}: {
+  done: () => void;
+  discovery: ReturnType<typeof useDiscovery>;
+}) {
+  const packs = useData<Pack[]>("packs");
+  const { draft, save, update, reset } = discovery;
+  const { photo, category, photoType, pack, nameGuess, spot, wonder, waterLevel, elevation, extra, fix } =
+    draft;
+  const [discard, confirmDiscard] = useState(false);
+  const pick = useAction();
   function choose(camera: boolean) {
     pick.run(async () => {
       if (camera && !(await Picker.requestCameraPermissionsAsync()).granted)
@@ -94,8 +121,7 @@ export function Observe({ done }: { done: () => void }) {
         ? Picker.launchCameraAsync(options)
         : Picker.launchImageLibraryAsync(options));
       if (result.canceled) return;
-      setPhoto(await prepare(result.assets[0]));
-      setFix(null);
+      update({ photo: await prepare(result.assets[0]), fix: null });
     });
   }
   if (!packs.data) return <Loading {...packs} />;
@@ -107,14 +133,15 @@ export function Observe({ done }: { done: () => void }) {
         <Btn title="Refresh" onPress={packs.retry} />
       </Page>
     );
-  const slug = pack || packs.data[0].slug;
+  const ready = !!category && packs.data.some((p) => p.slug === pack);
+  const step = draft.step === 2 && !ready ? 1 : draft.step;
   function submit() {
     save.run(async () => {
       if (elevation && (!/^\d+$/.test(elevation) || Number(elevation) > 9000))
         throw new Error("Elevation should be between 0 and 9000 m.");
       const imageKey = await upload(photo);
       await api("observations", {
-        packSlug: slug,
+        packSlug: pack,
         photoType,
         category,
         imageKey,
@@ -125,138 +152,244 @@ export function Observe({ done }: { done: () => void }) {
         elevationM: elevation ? Number(elevation) : null,
         ...fix,
       });
+      reset();
       done();
     });
   }
   return (
-    <Page>
-      <View style={{ gap: 4 }}>
-        <Title>New discovery</Title>
-        <Hint>Photograph nature only. Leave faces, homes and name tags out of the picture.</Hint>
+    <Page key={step}>
+      <View style={s.row}>
+        <View style={s.grow}>
+          <Title>New discovery</Title>
+        </View>
+        {!!photo && !save.busy && (
+          <Tap style={[s.center, { minHeight: 44 }]} onPress={() => confirmDiscard(!discard)}>
+            <T color={c.red}>Discard</T>
+          </Tap>
+        )}
       </View>
-      {photo ? (
-        <Image
-          source={{ uri: photo }}
-          style={{ height: 240, width: "100%", borderRadius: 24, backgroundColor: c.mint }}
-          resizeMode="contain"
-        />
-      ) : (
-        <View
-          style={[
-            s.center,
-            {
-              backgroundColor: c.mint,
-              height: 165,
-              gap: 12,
-              borderRadius: 26,
-              borderWidth: 2,
-              borderStyle: "dashed",
-              borderColor: "#87BF98",
-            },
-          ]}
-        >
-          <Camera color={c.green} size={44} />
-          <T bold>What did you spot?</T>
+      {discard && !save.busy && (
+        <View style={s.card}>
+          <T bold>Discard your photo and notes?</T>
+          <Btn title="Keep working" onPress={() => confirmDiscard(false)} />
+          <Btn
+            tone="white"
+            title="Discard discovery"
+            onPress={() => {
+              reset();
+              confirmDiscard(false);
+            }}
+          />
         </View>
       )}
       <View style={s.row}>
-        <View style={s.grow}>
-          <Btn icon={Camera} title="Camera" disabled={pick.busy || save.busy} onPress={() => choose(true)} />
-        </View>
-        <View style={s.grow}>
-          <Btn
-            icon={Images}
-            tone="gold"
-            title="Gallery"
-            disabled={pick.busy || save.busy}
-            onPress={() => choose(false)}
-          />
-        </View>
+        {["Photo", "Identify", "Share"].map((label, i) => (
+          <View key={label} style={[s.grow, { gap: 6 }]}>
+            <T size={14} bold color={i <= step ? c.green : c.muted}>
+              {i + 1}. {label}
+            </T>
+            <View style={{ backgroundColor: i <= step ? c.green : c.line, height: 7, borderRadius: 5 }} />
+          </View>
+        ))}
       </View>
-      {pick.busy && <Hint>Opening photo…</Hint>}
-      <ErrorText message={pick.error} />
-      <View style={s.group}>
-        <T bold>Nature pack</T>
-        <View style={s.wrap}>
-          {packs.data.map((p) => (
-            <Chip key={p.slug} title={p.name} active={slug === p.slug} onPress={() => setPack(p.slug)} />
-          ))}
-        </View>
-      </View>
-      <View style={s.group}>
-        <T bold>What kind of find?</T>
-        <View style={s.wrap}>
-          {Object.entries(categories).map(([id, title]) => (
-            <Chip key={id} active={category === id} title={title} onPress={() => setCategory(id)} />
-          ))}
-        </View>
-      </View>
-      <View style={s.group}>
-        <T bold>Photo view</T>
-        <View style={s.wrap}>
-          {Object.entries(views).map(([id, title]) => (
-            <Chip key={id} active={photoType === id} title={title} onPress={() => setType(id)} />
-          ))}
-        </View>
-      </View>
-      <Field
-        label="Your best guess (optional)"
-        placeholder="Maybe a kingfisher?"
-        value={nameGuess}
-        onChangeText={setName}
-        maxLength={100}
-      />
-      <Field
-        label="What did you notice or wonder?"
-        placeholder="It was waiting on a branch…"
-        multiline
-        value={wonder}
-        onChangeText={setWonder}
-        maxLength={500}
-      />
-      <Tap onPress={() => setExtra(!extra)} style={{ paddingVertical: 8 }}>
-        <T bold color={c.green}>
-          {extra ? "Hide field notes" : "+ Add field notes"}
-        </T>
-      </Tap>
-      {extra && (
+      {step === 0 && (
         <>
-          <Field
-            label="Habitat"
-            placeholder="Under a rock"
-            value={spot}
-            onChangeText={setSpot}
-            maxLength={60}
-          />
-          <Field label="Water level" value={waterLevel} onChangeText={setWater} maxLength={60} />
-          <Field
-            label="Elevation (m)"
-            value={elevation}
-            onChangeText={setElevation}
-            keyboardType="number-pad"
-            maxLength={4}
-          />
+          <View style={{ gap: 4 }}>
+            <Hint>Photograph nature only. Leave faces, homes and name tags out of the picture.</Hint>
+          </View>
+          {photo ? (
+            <Image
+              source={{ uri: photo }}
+              style={{ height: 240, width: "100%", borderRadius: 24, backgroundColor: c.mint }}
+              resizeMode="contain"
+            />
+          ) : (
+            <View
+              style={[
+                s.center,
+                {
+                  backgroundColor: c.mint,
+                  height: 165,
+                  gap: 12,
+                  borderRadius: 26,
+                  borderWidth: 2,
+                  borderStyle: "dashed",
+                  borderColor: "#87BF98",
+                },
+              ]}
+            >
+              <Camera color={c.green} size={44} />
+              <T bold>What did you spot?</T>
+            </View>
+          )}
+          <View style={s.row}>
+            <View style={s.grow}>
+              <Btn
+                icon={Camera}
+                title="Camera"
+                disabled={pick.busy || save.busy}
+                onPress={() => choose(true)}
+              />
+            </View>
+            <View style={s.grow}>
+              <Btn
+                icon={Images}
+                tone="gold"
+                title="Gallery"
+                disabled={pick.busy || save.busy}
+                onPress={() => choose(false)}
+              />
+            </View>
+          </View>
+          {pick.busy && <Hint>Opening photo…</Hint>}
+          <ErrorText message={pick.error} />
+          <Btn title="Next" disabled={!photo || pick.busy} onPress={() => update({ step: 1 })} />
         </>
       )}
-      <LocationPicker key={photo} value={fix} change={setFix} disabled={save.busy}>
-        {(searching) => (
-          <>
-            <Hint>
-              {photo
-                ? "Your photo and notes go to the research team and your journal."
-                : "Add a photo to send your discovery."}
-            </Hint>
-            <ErrorText message={save.error} />
-            <Btn
-              title={save.busy ? "Sending…" : "Send discovery"}
-              icon={Send}
-              disabled={!photo || pick.busy || searching}
-              busy={save.busy}
-              onPress={submit}
-            />
-          </>
-        )}
-      </LocationPicker>
+      {step > 0 && (
+        <View style={s.row}>
+          <Image
+            source={{ uri: photo }}
+            style={{ width: 76, height: 76, borderRadius: 15, backgroundColor: c.mint }}
+            resizeMode="contain"
+            accessibilityLabel="Your discovery"
+          />
+          <View style={s.grow}>
+            <T bold size={19}>
+              {step === 1
+                ? "Tell us about your find"
+                : nameGuess || categories[category as keyof typeof categories]}
+            </T>
+            {step === 2 && (
+              <Hint>
+                {packs.data.find((p) => p.slug === pack)?.name} ·{" "}
+                {categories[category as keyof typeof categories]} · {views[photoType as keyof typeof views]}
+              </Hint>
+            )}
+            <Tap
+              disabled={save.busy}
+              style={{ minHeight: 44, justifyContent: "center" }}
+              onPress={() => update({ step: step - 1 })}
+            >
+              <T bold color={c.green}>
+                {step === 1 ? "Change photo" : "Edit details"}
+              </T>
+            </Tap>
+          </View>
+        </View>
+      )}
+      {step === 1 && (
+        <>
+          <View style={s.group}>
+            <T bold>Nature pack</T>
+            <View style={s.wrap}>
+              {packs.data.map((p) => (
+                <Chip
+                  key={p.slug}
+                  title={p.name}
+                  active={pack === p.slug}
+                  onPress={() => update({ pack: p.slug })}
+                />
+              ))}
+            </View>
+          </View>
+          <View style={s.group}>
+            <T bold>What kind of find?</T>
+            <View style={s.wrap}>
+              {Object.entries(categories).map(([id, title]) => (
+                <Chip
+                  key={id}
+                  active={category === id}
+                  title={title}
+                  onPress={() => update({ category: id })}
+                />
+              ))}
+            </View>
+          </View>
+          <View style={s.group}>
+            <T bold>Photo view</T>
+            <View style={s.wrap}>
+              {Object.entries(views).map(([id, title]) => (
+                <Chip
+                  key={id}
+                  active={photoType === id}
+                  title={title}
+                  onPress={() => update({ photoType: id })}
+                />
+              ))}
+            </View>
+          </View>
+          <Field
+            label="Your best guess (optional)"
+            placeholder="Maybe a kingfisher?"
+            value={nameGuess}
+            onChangeText={(nameGuess) => update({ nameGuess })}
+            maxLength={100}
+          />
+          {!ready && <Hint>Choose a nature pack and a kind of find to continue.</Hint>}
+          <Btn title="Next" disabled={!ready} onPress={() => update({ step: 2 })} />
+        </>
+      )}
+      {step === 2 && (
+        <>
+          <Field
+            label="What did you notice or wonder? (optional)"
+            placeholder="It was waiting on a branch…"
+            multiline
+            value={wonder}
+            onChangeText={(wonder) => update({ wonder })}
+            maxLength={500}
+          />
+          <Tap onPress={() => update({ extra: !extra })} style={{ paddingVertical: 8 }}>
+            <T bold color={c.green}>
+              {extra ? "Hide field notes" : "+ Add field notes"}
+            </T>
+          </Tap>
+          {extra && (
+            <>
+              <Field
+                label="Habitat"
+                placeholder="Under a rock"
+                value={spot}
+                onChangeText={(spot) => update({ spot })}
+                maxLength={60}
+              />
+              <Field
+                label="Water level"
+                value={waterLevel}
+                onChangeText={(waterLevel) => update({ waterLevel })}
+                maxLength={60}
+              />
+              <Field
+                label="Elevation (m)"
+                value={elevation}
+                onChangeText={(elevation) => update({ elevation })}
+                keyboardType="number-pad"
+                maxLength={4}
+              />
+            </>
+          )}
+          <LocationPicker key={photo} value={fix} change={(fix) => update({ fix })} disabled={save.busy}>
+            {(searching) => (
+              <>
+                <Hint>
+                  {photo
+                    ? "Your photo and notes go to the research team and your journal."
+                    : "Add a photo to send your discovery."}
+                </Hint>
+                <ErrorText message={save.error} />
+                <Btn
+                  title={save.busy ? "Sending…" : "Send discovery"}
+                  icon={Send}
+                  disabled={!photo || pick.busy || searching}
+                  busy={save.busy}
+                  onPress={submit}
+                />
+              </>
+            )}
+          </LocationPicker>
+        </>
+      )}
     </Page>
   );
 }
@@ -269,6 +402,7 @@ export function Journal({ go, saved }: { go: Go; saved: boolean }) {
       <Title>My journal</Title>
       {saved && (
         <Motion style={[s.row, s.card, { backgroundColor: c.mint }]}>
+          <Celebration />
           <CheckCircle2 color={c.green} />
           <T bold>Discovery sent!</T>
         </Motion>

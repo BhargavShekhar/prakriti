@@ -1,3 +1,4 @@
+import { Celebration } from "../../../components/brand";
 import { useState } from "react";
 import { Link } from "react-router";
 
@@ -25,7 +26,7 @@ export function CheckInPage() {
             <div className="mx-auto max-w-lg p-4">
                 <Card>
                     <CardHeader className="items-center text-center">
-                        <CardTitle>Thank you!</CardTitle>
+                        <Celebration/><CardTitle>Thank you!</CardTitle>
                         <p className="text-sm text-muted-foreground">Your check-in has been saved.</p>
                     </CardHeader>
                     <CardContent className="flex justify-center">
@@ -58,10 +59,11 @@ export function CheckInPage() {
     }
 
     return (
-        <div className="mx-auto flex max-w-lg flex-col gap-4 p-4">
+        <div className="mx-auto flex max-w-xl flex-col gap-4 p-4">
+            <h1>Nature check-in</h1><p>Choose what feels right. This won’t affect your score.</p>
             <div className="flex flex-col gap-2">
                 <p className="text-sm text-muted-foreground">
-                    {onClosenessStep ? "Last question" : `Question ${step + 1} of ${total}`}
+                    {onClosenessStep ? "Last question" : `Question ${step + 1} of ${total + 1}`}
                 </p>
                 <div className="h-2 rounded-full bg-muted">
                     <div
@@ -71,7 +73,7 @@ export function CheckInPage() {
                 </div>
             </div>
 
-            <Card>
+            <Card className="reveal" key={step}>
                 {onClosenessStep ? (
                     <>
                         <CardHeader>
@@ -87,7 +89,7 @@ export function CheckInPage() {
                                         type="button"
                                         variant={closeness === n ? "default" : "outline"}
                                         onClick={() => setCloseness(n)}
-                                        aria-label={`${n} out of 5`}
+                                        aria-pressed={closeness === n} aria-label={`${n} out of 5`}
                                     >
                                         {n}
                                     </Button>
@@ -116,9 +118,9 @@ export function CheckInPage() {
 
                                 return (
                                     <button
-                                        key={o.id}
+                                        key={o.id} aria-pressed={selected}
                                         type="button"
-                                        className={`w-full rounded-lg border p-3 text-left text-sm transition ${
+                                        className={`w-full rounded-lg border p-4 text-left text-base transition ${
                                             selected
                                                 ? "border-primary bg-primary/10 font-medium"
                                                 : "hover:bg-muted"

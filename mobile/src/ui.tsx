@@ -51,7 +51,7 @@ export const s = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 12,
     minHeight: 50,
-    fontFamily: "NunitoBold",
+    fontFamily: "NunitoBody",
     fontSize: 16,
     borderColor: "#BBD1C6",
     borderWidth: 1.25,
@@ -75,7 +75,7 @@ export function T({
       style={{
         fontSize: size,
         lineHeight: Math.round(size * 1.32),
-        fontFamily: bold ? "NunitoBlack" : "NunitoBold",
+        fontFamily: bold ? "NunitoBlack" : "NunitoBody",
         color,
         textAlign: center ? "center" : "left",
         letterSpacing: size >= 22 ? -0.65 : 0,
@@ -99,7 +99,7 @@ export function Hint({ children }: { children: ReactNode }) {
     </T>
   );
 }
-export function Field({ label, ...props }: TextInputProps & { label: string }) {
+export function Field({ label, error, ...props }: TextInputProps & { label: string; error?: string }) {
   return (
     <View style={{ gap: 5 }}>
       <T size={14} bold>
@@ -108,9 +108,14 @@ export function Field({ label, ...props }: TextInputProps & { label: string }) {
       <TextInput
         accessibilityLabel={label}
         placeholderTextColor="#657C75"
-        style={[s.input, props.multiline && { minHeight: 90, textAlignVertical: "top" }]}
+        style={[
+          s.input,
+          !!error && { borderColor: c.red },
+          props.multiline && { minHeight: 90, textAlignVertical: "top" },
+        ]}
         {...props}
       />
+      <ErrorText message={error} />
     </View>
   );
 }
@@ -154,7 +159,7 @@ export function Motion({
             ),
           ),
         )
-      : Animated.spring(value, { toValue: 1, friction: 8, useNativeDriver: driver });
+      : Animated.spring(value, { toValue: 1, friction: 9, tension: 110, useNativeDriver: driver });
     animation.start();
     return () => animation.stop();
   }, [value, float, enabled]);
@@ -163,6 +168,9 @@ export function Motion({
       style={[
         style,
         {
+          opacity: float
+            ? 1
+            : value.interpolate({ inputRange: [0, 1], outputRange: [0.4, 1], extrapolate: "clamp" }),
           transform: [
             { translateY: value.interpolate({ inputRange: [0, 1], outputRange: float ? [3, -4] : [18, 0] }) },
           ],
@@ -276,7 +284,11 @@ export function Chip({ active, title, onPress }: { active: boolean; title: strin
         },
       ]}
     >
-      {active && <Check size={16} color={c.white} />}
+      {active && (
+        <Motion>
+          <Check size={16} color={c.white} />
+        </Motion>
+      )}
       <View style={{ flexShrink: 1 }}>
         <T size={14} bold color={active ? c.white : c.ink}>
           {title}

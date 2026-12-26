@@ -23,7 +23,7 @@ export function LeaderboardPage() {
         <div className="mx-auto flex max-w-2xl flex-col gap-4 p-4">
             <div className="flex items-center justify-between">
                 <h1 className="flex items-center gap-2 text-xl font-semibold">
-                    <RiTrophyLine className="size-5 text-primary" />
+                    <RiTrophyLine className="size-9 fill-amber-300 text-amber-700" />
                     Leaderboard
                 </h1>
                 <Link to="/" className={buttonVariants({ variant: "outline", size: "sm" })}>
@@ -45,8 +45,10 @@ export function LeaderboardPage() {
             </div>
 
             <Card>
-                <CardContent className="flex flex-col gap-2 pt-6">
-                    {(packs.isPending || board.isPending) && !board.isError && (
+                <CardContent className="flex flex-col gap-2">
+                    {packs.error && <Button onClick={()=>packs.refetch()}>Try loading packs again</Button>}
+                    {packs.data?.length===0 && <p>Scores will appear when a quiz is published.</p>}
+                    {(packs.isPending || (slug && board.isPending)) && !board.isError && (
                         <>
                             <Skeleton className="h-10" />
                             <Skeleton className="h-10" />
@@ -74,9 +76,9 @@ export function LeaderboardPage() {
                             }`}
                         >
                             <span
-                                className={`flex size-7 items-center justify-center rounded-full text-sm font-medium ${
+                                className={`flex size-10 items-center justify-center rounded-full text-sm font-medium ${
                                     e.rank <= 3
-                                        ? "bg-primary text-primary-foreground"
+                                        ? ["","bg-amber-200","bg-slate-200","bg-orange-200"][e.rank]
                                         : "bg-muted text-muted-foreground"
                                 }`}
                             >
@@ -86,7 +88,7 @@ export function LeaderboardPage() {
                                 {e.name}
                                 {e.isYou && <span className="ml-2 text-xs text-primary">(you)</span>}
                             </span>
-                            <span className="text-sm font-semibold">{e.score}</span>
+                            <span className="text-sm font-semibold">{e.score} pts</span>
                         </div>
                     ))}
 
@@ -94,7 +96,7 @@ export function LeaderboardPage() {
                         <>
                             <p className="text-center text-muted-foreground">⋯</p>
                             <div className="flex items-center gap-3 rounded-lg border border-primary bg-primary/10 p-3">
-                                <span className="flex size-7 items-center justify-center rounded-full bg-muted text-sm font-medium text-muted-foreground">
+                                <span className="flex size-10 items-center justify-center rounded-full bg-muted text-sm font-medium text-muted-foreground">
                                     {data.me.rank}
                                 </span>
                                 <span className="flex-1 text-sm font-medium">

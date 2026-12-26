@@ -220,11 +220,17 @@ export function AdminPage() {
     );
   }
   return (
-    <main className="mx-auto grid max-w-4xl gap-6 p-4">
+    <section className="mx-auto grid max-w-5xl gap-6 py-3">
       <h1 className="text-2xl font-bold">Research desk</h1>
-      <div className="flex flex-wrap gap-2">
+      <div className="flex justify-between gap-1 rounded-2xl bg-muted p-1 sm:w-fit">
         {(["quizzes", "students", "observations"] as const).map((t) => (
-          <Button key={t} variant={t === tab ? "default" : "outline"} onClick={() => setTab(t)}>
+          <Button
+            key={t}
+            aria-pressed={tab === t}
+            className="grow px-1 text-[13px] sm:px-5 sm:text-base"
+            variant={t === tab ? "default" : "ghost"}
+            onClick={() => setTab(t)}
+          >
             {{ quizzes: "Create quiz", students: "Students", observations: "Observations" }[t]}
           </Button>
         ))}
@@ -233,6 +239,6 @@ export function AdminPage() {
         <QuizEditor />
       </div>
       {tab !== "quizzes" && <Records kind={tab} key={tab} />}
-    </main>
+    </section>
   );
 }

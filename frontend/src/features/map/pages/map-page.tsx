@@ -15,6 +15,7 @@ const CATEGORY_CHIPS: { value: Category | undefined; label: string }[] = [
     { value: "FUNGI", label: "Fungi" },
     { value: "BIRD", label: "Birds" },
     { value: "ANIMAL", label: "Animals" },
+    { value: "OTHER", label: "Other" },
 ];
 
 const CATEGORY_LABEL: Record<Category, string> = {
@@ -57,31 +58,22 @@ export function MapPage() {
     const isEmpty = !!data && points.length === 0;
 
     return (
-        <div className="mx-auto flex max-w-3xl flex-col gap-4 p-4">
-            <h1 className="text-xl font-semibold">Our map</h1>
+        <div className="mx-auto flex max-w-5xl flex-col gap-4 p-4">
+            <h1 className="text-xl font-semibold">Discovery map</h1>
 
-            <div className="flex flex-wrap gap-2">
-                <Button size="sm" variant={pack === undefined ? "default" : "outline"} onClick={() => setPack(undefined)}>
-                    All packs
-                </Button>
-                {packs.data?.map((p) => (
-                    <Button
-                        key={p.id}
-                        size="sm"
-                        variant={pack === p.slug ? "default" : "outline"}
-                        onClick={() => setPack(p.slug)}
-                    >
-                        {p.name}
-                    </Button>
-                ))}
-            </div>
-
+            <label className="flex items-center gap-3 font-bold">
+              Nature pack
+              <select className="min-h-11 min-w-0 flex-1 rounded-xl border bg-white px-3" value={pack??""} onChange={e=>setPack(e.target.value||undefined)}>
+                <option value="">All packs</option>
+                {packs.data?.map(p=><option key={p.id} value={p.slug}>{p.name}</option>)}
+              </select>
+            </label>
             <div className="flex flex-wrap items-center gap-2">
                 {CATEGORY_CHIPS.map((c) => (
                     <Button
                         key={c.label}
                         size="sm"
-                        variant={category === c.value ? "default" : "outline"}
+                        aria-pressed={category===c.value} variant={category === c.value ? "default" : "outline"}
                         onClick={() => setCategory(c.value)}
                     >
                         {c.label}
@@ -89,10 +81,10 @@ export function MapPage() {
                 ))}
                 <Button
                     size="sm"
-                    variant={showQuizzes ? "secondary" : "outline"}
+                    className="ml-auto" aria-pressed={showQuizzes} variant={showQuizzes ? "secondary" : "outline"}
                     onClick={() => setShowQuizzes((v) => !v)}
                 >
-                    Quiz activity
+                    {showQuizzes ? "Hide" : "Show"} quiz activity
                 </Button>
             </div>
 
@@ -163,7 +155,7 @@ export function MapPage() {
             )}
 
             <p className="text-xs text-muted-foreground">
-                Pins show areas about 1 km wide, not exact spots. Rare species are hidden. Solid circles are
+                Pins show areas about 1 km wide, not exact spots. Researchers can hide sensitive sightings. Solid circles are
                 observations, dashed circles are quiz activity.
             </p>
         </div>

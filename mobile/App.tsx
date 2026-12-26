@@ -3,7 +3,7 @@ import { BackHandler, View, StyleSheet, Platform, KeyboardAvoidingView, Text } f
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 import { StatusBar } from "expo-status-bar";
 import { useFonts } from "expo-font";
-import { Nunito_700Bold } from "@expo-google-fonts/nunito/700Bold";
+import { Nunito_600SemiBold } from "@expo-google-fonts/nunito/600SemiBold";
 import { Nunito_900Black } from "@expo-google-fonts/nunito/900Black";
 import {
   ArrowLeft,
@@ -18,7 +18,7 @@ import {
 import { type Screen, type Student, session, onExpiry } from "./src/api";
 import { Loading, Tap, T, s, c } from "./src/ui";
 import { Auth, Account, Home } from "./src/Home";
-import { Journal, Observe } from "./src/Observe";
+import { Journal, Observe, useDiscovery } from "./src/Observe";
 import { QuizList, Quiz, CheckInForm, Ranks } from "./src/Quiz";
 import { Discoveries } from "./src/Discoveries";
 
@@ -31,13 +31,21 @@ const tabs = [
 ] as const;
 
 function Explorer({ user, exit }: { user: Student; exit: () => void }) {
-  const [screen, go] = useState<Screen>("Home");
+  const [screen, setScreen] = useState<Screen>("Home");
+  const [origin, setOrigin] = useState<Screen>("Home");
+  const discovery = useDiscovery();
+  function go(next: Screen) {
+    setOrigin(screen);
+    setScreen(next);
+  }
   const [attempt, setAttempt] = useState("");
   const [saved, setSaved] = useState(false);
   const inside = !!attempt || ["Account", "Check-in", "Ranks", "Observe"].includes(screen);
+  const backTo = screen === "Ranks" || screen === "Observe" || screen === "Account" ? origin : "Home";
   function back() {
+    if (discovery.save.busy) return;
     if (attempt) setAttempt("");
-    else go("Home");
+    else setScreen(backTo);
   }
   useEffect(() => {
     const sub = BackHandler.addEventListener("hardwareBackPress", () => {
@@ -46,15 +54,15 @@ function Explorer({ user, exit }: { user: Student; exit: () => void }) {
       return true;
     });
     return () => sub.remove();
-  }, [screen, attempt]);
-  
+  }, [screen, attempt, backTo, discovery.save.busy]);
+
   return (
     <>
       <View style={[s.row, { paddingHorizontal: 20, paddingVertical: 10, justifyContent: "space-between" }]}>
         {inside ? (
-          <Tap onPress={back} style={[s.row, { minHeight: 44 }]}>
+          <Tap disabled={discovery.save.busy} onPress={back} style={[s.row, { minHeight: 44 }]}>
             <ArrowLeft size={22} color={c.ink} />
-            <T bold>{attempt ? "Quizzes" : "Home"}</T>
+            <T bold>{attempt ? "Quizzes" : backTo}</T>
           </Tap>
         ) : (
           <View style={[s.row, { gap: 6 }]}>
@@ -88,12 +96,13 @@ function Explorer({ user, exit }: { user: Student; exit: () => void }) {
         {inside && <Compass color={c.green} />}
       </View>
       <View style={s.grow} key={screen}>
-        {screen === "Home" && <Home user={user} go={go} />}
+        {screen === "Home" && <Home user={user} go={go} draft={!!discovery.draft.photo} />}
         {screen === "Observe" && (
           <Observe
+            discovery={discovery}
             done={() => {
               setSaved(true);
-              go("Journal");
+              setScreen("Journal");
             }}
           />
         )}
@@ -103,7 +112,7 @@ function Explorer({ user, exit }: { user: Student; exit: () => void }) {
         {screen === "Map" && <Discoveries />}
         {screen === "Check-in" && <CheckInForm go={go} />}
         {screen === "Ranks" && <Ranks />}
-        {screen === "Account" && <Account user={user} exit={exit} />}
+        {screen === "Account" && <Account draft={!!discovery.draft.photo} user={user} exit={exit} />}
       </View>
       {!inside && (
         <View
@@ -172,7 +181,7 @@ function Explorer({ user, exit }: { user: Student; exit: () => void }) {
 }
 
 export default function App() {
-  const [fonts, fontError] = useFonts({ NunitoBold: Nunito_700Bold, NunitoBlack: Nunito_900Black });
+  const [fonts, fontError] = useFonts({ NunitoBody: Nunito_600SemiBold, NunitoBlack: Nunito_900Black });
   const [user, setUser] = useState<Student | null>();
   const [error, setError] = useState("");
   function restore() {

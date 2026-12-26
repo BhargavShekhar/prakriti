@@ -30,5 +30,10 @@ const config: ExpoConfig = {
       },
     ],
   ],
+  extra: {
+    eas: {
+      projectId: "fafc13f3-4007-48e3-950a-894e99eed0fd",
+    },
+  },
 };
 export default config;
