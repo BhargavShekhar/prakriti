@@ -1,10 +1,12 @@
+import { registerStudent } from "../modules/student.js";
+import { adminRouter } from "../modules/admin/admin.routes.js";
 import express from "express";
 import cors from "cors";
 import helmet from "helmet";
 import { toNodeHandler } from "better-auth/node";
 
 import { auth } from "../common/db/auth.js";
-import { env } from "../env.js";
+import { browserOrigins } from "../env.js";
 import { globalErrorHandler } from "./utils/global-error-handler.js";
 import { packRouter } from "../modules/packs/pack.routes.js";
 import { questionRouter } from "../modules/questions/question.routes.js";
@@ -23,7 +25,7 @@ export function createExpressApp(): Express {
     app.use(helmet());
     app.use(
         cors({
-            origin: env.FRONTEND_URL,
+            origin: browserOrigins,
             credentials: true
         })
     );
@@ -31,6 +33,8 @@ export function createExpressApp(): Express {
     app.all("/api/auth/{*splat}", toNodeHandler(auth));
 
     app.use(express.json());
+    app.post("/api/students/register", registerStudent);
+    app.use("/api/admin", adminRouter);
 
     app.get("/health", (_req, res) => res.status(200).json({
         healthy: true

@@ -25,7 +25,7 @@ export async function getLeaderboard(userId: string, packSlug: string) {
             where: { packId: pack.id, finishedAt: { not: null } },
             orderBy: [{ score: "desc" }, { finishedAt: "asc" }],
             take: TOP_N,
-            select: { userId: true, score: true, user: { select: { name: true } } },
+            select: { userId: true, score: true, user: { select: { name: true, username: true } } },
         }),
         prisma.quizAttempt.count({
             where: { packId: pack.id, finishedAt: { not: null } },
@@ -57,7 +57,7 @@ export async function getLeaderboard(userId: string, packSlug: string) {
         pack: { slug: pack.slug, name: pack.name },
         entries: top.map((a, i) => ({
             rank: i + 1,
-            name: displayName(a.user.name),
+            name: a.user.username ?? displayName(a.user.name),
             score: a.score,
             isYou: a.userId === userId,
         })),

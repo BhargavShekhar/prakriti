@@ -9,6 +9,8 @@ import {
     RiTrophyLine,
 } from "@remixicon/react";
 
+import { authClient } from "../lib/auth-client";
+import { queryClient } from "../lib/query-client";
 import { Button } from "./ui/button";
 import { useSignout } from "../features/auth/hooks/use-signout";
 
@@ -21,12 +23,13 @@ const tabs = [
 ];
 
 export function AppShell() {
+    const { data: session } = authClient.useSession();
     const navigate = useNavigate();
     const signout = useSignout();
 
     function handleSignout() {
         signout.mutate(undefined, {
-            onSuccess: () => navigate("/sign-in", { replace: true }),
+            onSuccess: () => { queryClient.clear(); navigate("/sign-in", { replace: true }); },
         });
     }
 
@@ -41,6 +44,7 @@ export function AppShell() {
                         <span className="font-semibold">Prakriti</span>
                     </div>
 
+                    {session?.user.isAdmin && <NavLink className="font-medium text-primary" to="/admin">Research</NavLink>}
                     <Button variant="outline" size="sm" disabled={signout.isPending} onClick={handleSignout}>
                         <RiLogoutBoxRLine />
                         {signout.isPending ? "Signing out…" : "Sign out"}

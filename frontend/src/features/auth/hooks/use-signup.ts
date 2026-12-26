@@ -5,6 +5,6 @@ import { authService } from "../services/auth.services";
 export function useSignup() {
     return useMutation({
         mutationKey: querykey.auth.signup(),
-        mutationFn: authService.singUp
+        mutationFn: authService.signUp
     })
 }

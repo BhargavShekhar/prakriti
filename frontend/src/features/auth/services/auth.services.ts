@@ -1,3 +1,4 @@
+import { request } from "../../../lib/api"
 import { authClient } from "../../../lib/auth-client"
 
 export const authService = {
@@ -5,10 +6,9 @@ export const authService = {
         email: string,
         password: string
     }) {
-        const { data, error } = await authClient.signIn.email({
-            email,
-            password
-        });
+        const { data, error } = email.includes("@")
+            ? await authClient.signIn.email({ email: email.trim(), password })
+            : await authClient.signIn.username({ username: email.trim(), password });
 
         if (error) {
             throw new Error(error.message);
@@ -17,11 +17,19 @@ export const authService = {
         return data;
     },
 
-    async singUp({ email, password, name }: {
+    async signUp({ email, password, name, username, grade, school }: {
+        username?: string,
+        school?: string,
+        grade?: string,
         email: string,
         password: string,
         name: string
     }) {
+        if (username) {
+            await request({ url: "/api/students/register", method: "POST", data: { username, password, name, grade, school } });
+            authClient.$store.notify("$sessionSignal");
+            return;
+        }
         const { data, error } = await authClient.signUp.email({
             email,
             name,

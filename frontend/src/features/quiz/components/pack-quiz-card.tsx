@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Link } from "react-router";
 import { RiLoader4Line } from "@remixicon/react";
 
@@ -25,6 +26,7 @@ interface PackQuizCardProps {
 }
 
 export function PackQuizCard({ pack, attempt }: PackQuizCardProps) {
+    const [shareLocation, setShareLocation] = useState(false);
     const start = useStartAttempt();
 
     return (
@@ -58,6 +60,13 @@ export function PackQuizCard({ pack, attempt }: PackQuizCardProps) {
                         ))}
                     </ul>
                 )}
+                {!attempt && (
+                    <label className="flex items-start gap-2 text-sm">
+                        <input type="checkbox" className="mt-1" checked={shareLocation} disabled={start.isPending}
+                            onChange={event => setShareLocation(event.target.checked)} />
+                        Share my current spot with researchers for this quiz (optional)
+                    </label>
+                )}
             </CardContent>
 
             <CardFooter className="flex-col items-stretch gap-2">
@@ -76,7 +85,7 @@ export function PackQuizCard({ pack, attempt }: PackQuizCardProps) {
                     <Button
                         className="w-full"
                         disabled={start.isPending}
-                        onClick={() => start.mutate(pack.slug)}
+                        onClick={() => start.mutate({ packSlug: pack.slug, shareLocation })}
                     >
                         {start.isPending ? (
                             <>

@@ -15,6 +15,10 @@ datasource db {
 model User {
   id            String        @id
   name          String
+  username      String?       @unique
+  school        String?
+  grade         String?
+  isAdmin       Boolean       @default(false)
   email         String
   emailVerified Boolean       @default(false)
   image         String?
@@ -239,6 +243,7 @@ model Observation {
   lat        Float?
   lng        Float?
   accuracyM  Int?
+  reviewedAt DateTime?
   isRare     Boolean             @default(false)
 
   createdAt  DateTime  @default(now())

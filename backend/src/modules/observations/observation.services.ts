@@ -30,12 +30,12 @@ const viewUrl = (key: string) =>
     });
 
 // The raw S3 key never leaves the server; clients get a short-lived URL instead
-async function withImageUrl<T extends { imageKey: string }>(row: T) {
+export async function withImageUrl<T extends { imageKey: string }>(row: T) {
     const { imageKey, ...rest } = row;
     return { ...rest, imageUrl: await viewUrl(imageKey) };
 }
 
-const observationSelect = {
+export const observationSelect = {
     id: true,
     photoType: true,
     imageKey: true,
@@ -137,7 +137,7 @@ export async function createObservation(input: CreateObservationInput) {
                 waterLevel: input.waterLevel,
                 wonder: input.wonder,
                 category: input.category,
-                // Exact values are stored for the research. API responses never include them.
+                // Exact values are stored for the research. Only the admin review API returns them.
                 lat: input.lat,
                 lng: input.lng,
                 accuracyM: input.accuracyM,

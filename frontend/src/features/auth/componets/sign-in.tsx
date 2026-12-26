@@ -47,8 +47,8 @@ export function SigninForm({ className }: { className?: string }) {
     const next: SigninErrors = {}
 
     if (!v.email.trim()) {
-      next.email = "Email is required"
-    } else if (!/^\S+@\S+\.\S+$/.test(v.email)) {
+      next.email = "Username or email is required"
+    } else if (v.email.includes("@") && !/^\S+@\S+\.\S+$/.test(v.email)) {
       next.email = "Enter a valid email address"
     }
 
@@ -83,18 +83,18 @@ export function SigninForm({ className }: { className?: string }) {
       <Card className={className ?? "w-full max-w-sm"}>
         <CardHeader>
           <CardTitle>Welcome back</CardTitle>
-          <CardDescription>Enter your email and password to sign in.</CardDescription>
+          <CardDescription>Enter your username or email and password.</CardDescription>
         </CardHeader>
 
         <form onSubmit={handleSubmit} noValidate>
           <CardContent className="grid gap-4">
             <div className="grid gap-2">
-              <Label htmlFor="email">Email</Label>
+              <Label htmlFor="email">Username or email</Label>
               <Input
                 id="email"
                 name="email"
-                type="email"
-                placeholder="m@example.com"
+                type="text" autoComplete="username"
+                placeholder="river_owl"
                 value={values.email}
                 onChange={handleChange}
                 aria-invalid={!!errors.email}

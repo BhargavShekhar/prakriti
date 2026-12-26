@@ -11,6 +11,7 @@ const envSchema = z.object({
     BETTER_AUTH_URL: z.url(),
     BETTER_AUTH_SECRET: z.string().min(32),
     FRONTEND_URL: z.url(),
+    EXPO_WEB_URL: z.url({ protocol: /^https?$/ }).optional(),
     AWS_REGION: z.string().min(1),
     S3_BUCKET: z.string().min(1),
     AWS_ACCESS_KEY_ID: z.string().min(1),
@@ -29,3 +30,8 @@ function validateEnv() {
 }
 
 export const env = validateEnv();
+
+// Use identical browser origins for credentialed CORS and Better Auth's origin checks.
+const expoWeb = env.EXPO_WEB_URL ?? (env.NODE_ENV === "development" ? "http://localhost:8081" : undefined);
+export const browserOrigins = [new URL(env.FRONTEND_URL).origin];
+if (expoWeb) browserOrigins.push(new URL(expoWeb).origin);

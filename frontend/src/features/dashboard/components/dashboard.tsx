@@ -24,7 +24,7 @@ interface ExploreItem {
 const explore: ExploreItem[] = [
     { label: "Observe", description: "Photograph plants and animals", icon: RiCameraLine, to: "/observe" },
     { label: "Journal", description: "Your observations over time", icon: RiBookOpenLine, to: "/journal" },
-    { label: "Map", description: "See where your class explored", icon: RiMapPinLine },
+    { label: "Map", description: "See where your class explored", icon: RiMapPinLine, to: "/map" },
     { label: "Leaderboard", description: "Top scores in your pack", icon: RiTrophyLine, to: "/leaderboard" },
 ];
 

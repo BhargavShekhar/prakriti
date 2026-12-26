@@ -10,8 +10,8 @@ export function useStartAttempt() {
     const navigate = useNavigate();
 
     return useMutation({
-        mutationFn: async (packSlug: string) => {
-            const loc = await getPreciseLocation(6000);
+        mutationFn: async ({packSlug, shareLocation}: {packSlug: string; shareLocation: boolean}) => {
+            const loc = shareLocation ? await getPreciseLocation(6000) : null;
             return startAttempt(packSlug, loc);
         },
         onSuccess: ({ attemptId }) => {
