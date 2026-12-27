@@ -875,11 +875,3 @@ button:active:not(:disabled) {
     scroll-behavior: auto !important;
   }
 }
-
-.ganga-link {
-  background: #d8f2f5;
-  color: #124c5c;
-}
-.ganga-link:hover {
-  background: #c2eaef;
-}

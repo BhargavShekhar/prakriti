@@ -10,6 +10,7 @@ import { LeaderboardPage } from "./features/leaderboard/pages/leaderboard-page";
 import { ObservePage } from "./features/observe/pages/observe-page";
 import { JournalPage } from "./features/observe/pages/journal-page";
 import { CheckInPage } from "./features/checkin/pages/check-in-page";
+const EchoesPage = lazy(() => import("./features/echoes/EchoesPage"));
 const GangaPage = lazy(() => import("./features/ganga/GangaPage"));
 const AdminPage = lazy(() => import("./features/admin/admin-page").then((m) => ({ default: m.AdminPage })));
 const MapPage = lazy(() => import("./features/map/pages/map-page").then((m) => ({ default: m.MapPage })));
@@ -24,6 +25,14 @@ function App() {
           </AuthGuard>
         }
       >
+        <Route
+          path="/echoes"
+          element={
+            <Suspense fallback={<p role="status">Entering Devgarh…</p>}>
+              <EchoesPage />
+            </Suspense>
+          }
+        />
         <Route path="/" element={<Dashboard />} />
         <Route
           path="/admin"

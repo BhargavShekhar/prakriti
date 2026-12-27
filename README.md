@@ -47,11 +47,27 @@ Open **Manage** in the top navigation (bottom bar on smaller screens) or visit [
 - Under **Create quiz → Published packs**, choose **Unpublish** and confirm to remove a pack from student lists and block new starts. Existing attempts, answers, scores and observations are retained. Expand **Unpublished** and choose **Republish** to restore the same pack.
 - **Students** shows profile information, activity counts and quiz scores. **Observations** shows photos, field notes and review controls. Open **View research location** for a submitted spot and its reported accuracy. Marking a sighting rare hides it from subsequent shared map responses. Unreviewed sightings with locations can appear on the shared map.
 
-## Save the Ganga
+## Explore & Play
+
+Choose **Explore & Play** on the web dashboard to open the game chooser. Select **Echoes of the Mountains** for the nature walk or **Save the Ganga** for the river campaign.
+
+### Echoes of the Mountains
+
+<img src="frontend/preview/nature-walk.webp" width="720" alt="Asha spotting a magpie beside a meadow stream during a Prakriti nature walk">
+
+The walk opens in a window at `/echoes`. Use **All games** to return to the chooser. Meera and Asha are making a field guide for their class. Tap the meadow to walk, tap a star to visit a discovery or open **Field guide** to choose a destination. The fixed camera follows Asha. You can also move with WASD or the arrow keys, press E to interact and J for the guide.
+
+Discover one bird, one plant and one mammal in any order, then **Share at camp**. There are six encounters. Each has an illustration, a short English conversation and sound effects. Muting the walk keeps all the clues available. There are no timers or scores.
+
+The nature walk needs WebGL 2. Each signed-in student has a field guide saved in this browser. Clearing site data removes it.
+
+See the [design and review notes](docs/echoes-of-the-mountains/GDD.md) for the current walk. Run `node --experimental-strip-types --test tests/*.test.mjs` from `frontend` with Node 22.19 to check the game rules.
+
+### Save the Ganga
 
 <img src="frontend/preview/save-the-ganga.webp" width="520" alt="Save the Ganga boat exploration in the web app"> <img src="mobile/preview/save-the-ganga.png" width="169" alt="Expo web preview of the in-game tool selector">
 
-Open **Home → Save the Ganga** on web or mobile. The web route is `/save-the-ganga`. No published pack is required. Tap the water, focus the river and use WASD or the arrow keys, or use **Set course** to steer to any of eight stops. Choose **How to play** on the map for a quick introduction. Sail over litter to collect it. The counter shows how many pieces are currently afloat. Passing visitors can drop litter in cleared stretches while you explore, even after all eight stops are restored. This never undoes a project or lowers the campaign score. Sound starts on interaction and the speaker button toggles it.
+Open **Home → Explore & Play → Save the Ganga** on the web or **Home → Save the Ganga** on mobile. The web route is `/save-the-ganga`. No published pack is required. Tap the water, focus the river and use WASD or the arrow keys, or use **Set course** to steer to any of eight stops. Choose **How to play** on the map for a quick introduction. Sail over litter to collect it. The counter shows how many pieces are currently afloat. Passing visitors can drop litter in cleared stretches while you explore, even after all eight stops are restored. This never undoes a project or lowers the campaign score. Sound starts on interaction and the speaker button toggles it.
 
 Each stop has three tasks. Choose **Hint** for help with the current task. Hints pause timed cleanups and buoy signals. The toolbar at the top of the scene highlights the selected tool in yellow. Use **Gloves** for loose litter and **Cutters** for green nets. Other tasks include sorting materials, repeating signals, freeing turtles, navigating around nets, tracing leaks and repairing filters. Timed cleanups offer an untimed option. Return to the boat at any time. Completed tasks, ordinary pickups, sorted items and project choices are saved. Incomplete puzzles and timed rounds restart on return. The boat launches at Sunrise Ghat when you reopen the game.
 
