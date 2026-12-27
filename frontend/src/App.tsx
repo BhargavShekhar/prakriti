@@ -10,6 +10,7 @@ import { LeaderboardPage } from "./features/leaderboard/pages/leaderboard-page";
 import { ObservePage } from "./features/observe/pages/observe-page";
 import { JournalPage } from "./features/observe/pages/journal-page";
 import { CheckInPage } from "./features/checkin/pages/check-in-page";
+const GangaPage = lazy(() => import("./features/ganga/GangaPage"));
 const AdminPage = lazy(() => import("./features/admin/admin-page").then((m) => ({ default: m.AdminPage })));
 const MapPage = lazy(() => import("./features/map/pages/map-page").then((m) => ({ default: m.MapPage })));
 
@@ -29,6 +30,14 @@ function App() {
           element={
             <Suspense fallback={<p role="status">Loading…</p>}>
               <AdminPage />
+            </Suspense>
+          }
+        />
+        <Route
+          path="/save-the-ganga"
+          element={
+            <Suspense fallback={<p role="status">Opening the river…</p>}>
+              <GangaPage />
             </Suspense>
           }
         />

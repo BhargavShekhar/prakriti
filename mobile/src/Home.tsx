@@ -10,6 +10,7 @@ import {
   BookOpen,
   Sparkles,
   Trophy,
+  Waves,
   type LucideIcon,
 } from "lucide-react-native";
 import { login, logout, type Student, type CheckIn, type Go, type Screen, useData } from "./api";
@@ -264,6 +265,14 @@ export function Home({ user, go, draft }: { user: Student; go: Go; draft: boolea
       <T size={21} bold>
         Keep exploring
       </T>
+      <Tap style={[s.row, s.card, { backgroundColor: c.blue, padding: 15 }]} onPress={() => go("Ganga")}>
+        <Waves size={27} color="#11687A" />
+        <View style={s.grow}>
+          <T bold size={19}>Save the Ganga</T>
+          <Hint>Clean the river in 8 missions</Hint>
+        </View>
+        <ChevronRight color={c.green} />
+      </Tap>
       <View style={[s.wrap, { justifyContent: "space-between", rowGap: 12 }]}>
         {activities.map(([screen, title, caption, Icon, bg]) => (
           <Tap

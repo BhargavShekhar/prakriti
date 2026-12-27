@@ -1,0 +1,74 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { activities, campaign, finishProject, missions, newVoyage, restore } from "../src/features/ganga/campaign.ts";
+import { channel, flow, pipeBoard, stepsBetween, turn } from "../src/features/ganga/puzzles.ts";
+
+test("legacy saves keep project choices and in-progress or cleared tasks", () => {
+  assert.deepEqual(restore({ projects: [], collected: [] }), newVoyage());
+  const first = restore({ projects: [], collected: [3, 1] });
+  assert.equal(first.collected.length, 2);
+  const next = restore({ projects: ["water"], collected: [0, 1, 2, 3, 4, 5] });
+  assert.equal(next.projects[0], "water");
+  assert.equal(campaign(next).stops[1].current.step, 1);
+  assert.equal(campaign(restore({ projects: [], collected: [5,4,3,2,1,0] })).stops[0].current, undefined);
+});
+
+test("all 256 project paths can be played out of order with saves between tasks", () => {
+  assert.deepEqual(new Set(missions.flatMap(m => m.tasks)), new Set(Object.keys(activities)));
+  for (let path = 0; path < 256; path++) {
+    let progress = newVoyage();
+    progress.collected.push(240, 251);
+    for (const site of [4, 1, 5, 0, 3, 7, 6, 2]) {
+      for (let step = 0; step < 3; step++) {
+        const current = campaign(progress).stops[site].current;
+        assert.equal(current.step, step);
+        for (const id of current.ids) {
+          assert.ok(id >= 0 && id < 240);
+          assert.ok(!progress.collected.includes(id));
+          progress.collected.push(id);
+          progress = restore(structuredClone(progress));
+        }
+      }
+      assert.equal(campaign(progress).stops[site].current, undefined);
+      progress = finishProject(progress, site, (path >> site) & 1 ? "water" : "habitat");
+      assert.ok(campaign(progress).stops[site].done);
+      assert.deepEqual(progress.collected, [240,251]);
+    }
+    const end = campaign(progress);
+    assert.ok(end.finished);
+    assert.equal(end.health === 100, end.water === 4);
+    assert.equal(end.wildlife === 3, end.water === 4 || end.water === 3);
+  }
+});
+
+test("turtle courses have routes within the move limit", () => {
+  missions.forEach((mission, i) => {
+    if (!mission.tasks.includes("route")) return;
+    const { nets, moves } = channel(i);
+    const reachable = new Set([5]);
+    for (let m = 0; m < moves; m++) {
+      for (const from of [...reachable]) {
+        for (let to = 0; to < 15; to++) {
+          if (!nets.includes(to) && stepsBetween(from, to, 5) === 1) reachable.add(to);
+        }
+      }
+    }
+    assert.ok(reachable.has(9));
+  });
+});
+
+test("pipe puzzles start disconnected and have a solution", () => {
+  const solutions = [
+    [1, [6,10,12,9,5,3,3,5,9]],
+    [4, [5,3,9,12,5,6,3,10,9]],
+    [7, [6,12,5,9,5,6,10,3,9]],
+  ];
+  for (const [stage, solution] of solutions) {
+    const board = pipeBoard(stage);
+    assert.equal(flow(board).connected, false);
+    for (let i = 0; i < 9; i++) {
+      for (let j = 0; j < 4 && board[i] !== solution[i]; j++) board[i] = turn(board[i]);
+    }
+    assert.equal(flow(board).connected, true);
+  }
+});

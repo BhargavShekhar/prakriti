@@ -21,6 +21,7 @@ import { Auth, Account, Home } from "./src/Home";
 import { Journal, Observe, useDiscovery } from "./src/Observe";
 import { QuizList, Quiz, CheckInForm, Ranks } from "./src/Quiz";
 import { Discoveries } from "./src/Discoveries";
+import { Ganga } from "./src/Ganga";
 
 const tabs = [
   ["Home", House],
@@ -40,7 +41,7 @@ function Explorer({ user, exit }: { user: Student; exit: () => void }) {
   }
   const [attempt, setAttempt] = useState("");
   const [saved, setSaved] = useState(false);
-  const inside = !!attempt || ["Account", "Check-in", "Ranks", "Observe"].includes(screen);
+  const inside = !!attempt || ["Ganga", "Account", "Check-in", "Ranks", "Observe"].includes(screen);
   const backTo = screen === "Ranks" || screen === "Observe" || screen === "Account" ? origin : "Home";
   function back() {
     if (discovery.save.busy) return;
@@ -110,6 +111,7 @@ function Explorer({ user, exit }: { user: Student; exit: () => void }) {
         {screen === "Quizzes" &&
           (attempt ? <Quiz id={attempt} leave={back} /> : <QuizList open={setAttempt} go={go} />)}
         {screen === "Map" && <Discoveries />}
+        {screen === "Ganga" && <Ganga />}
         {screen === "Check-in" && <CheckInForm go={go} />}
         {screen === "Ranks" && <Ranks />}
         {screen === "Account" && <Account draft={!!discovery.draft.photo} user={user} exit={exit} />}

@@ -47,6 +47,20 @@ Open **Manage** in the top navigation (bottom bar on smaller screens) or visit [
 - Under **Create quiz → Published packs**, choose **Unpublish** and confirm to remove a pack from student lists and block new starts. Existing attempts, answers, scores and observations are retained. Expand **Unpublished** and choose **Republish** to restore the same pack.
 - **Students** shows profile information, activity counts and quiz scores. **Observations** shows photos, field notes and review controls. Open **View research location** for a submitted spot and its reported accuracy. Marking a sighting rare hides it from subsequent shared map responses. Unreviewed sightings with locations can appear on the shared map.
 
+## Save the Ganga
+
+<img src="frontend/preview/save-the-ganga.webp" width="520" alt="Save the Ganga boat exploration in the web app"> <img src="mobile/preview/save-the-ganga.png" width="169" alt="Expo web preview of the river map">
+
+Open **Home → Save the Ganga** on web or mobile. The web route is `/save-the-ganga`. No published pack is required. Tap the water, focus the river and use WASD or the arrow keys, or use **Set course** to steer to any of eight stops. Sail over the 12 pieces of floating litter for a separate cleanup challenge. Sound starts on interaction and the speaker button toggles it.
+
+Each stop has three tasks. Use gloves for litter and cutters for nets, sort materials, repeat signals, free turtles, navigate around nets, trace leaks and repair filters. Timed cleanups offer an untimed option. Return to the boat at any time. Completed tasks, ordinary pickups, sorted items and project choices are saved. Incomplete puzzles and timed rounds restart on return. The boat launches at Sunrise Ghat when you reopen the game.
+
+After each stop, choose a water or habitat project. Water projects extend the timer and reduce cleanup loads. Habitat projects help wildlife return. Four projects of each kind earn 100% river health. These simulated outcomes do not affect quiz scores.
+
+Run the API migration and client generation steps above before using the game. The authenticated `/api/ganga` endpoint saves project choices and collected items for each account. Wait for **Saved** before leaving or switching devices. If a save fails, reconnect and choose **Retry** before leaving. A newer save on another device takes priority. After the last mission, **Play again → Replace save** starts over.
+
+The game lives in `frontend/src/features/ganga/`. Keep the frontend source and public fonts alongside `mobile/` for Expo builds. Metro bundles the game and its artwork locally on startup. Restart Metro after editing the game. Run `node --experimental-strip-types --test tests/ganga.test.mjs` from `frontend/` to exercise all project paths.
+
 ## Expo for students
 
 <img src="mobile/preview/home.png" width="240" alt="Explorer home"> <img src="mobile/preview/identify.png" width="240" alt="Identifying a discovery with a sample photo"> <img src="mobile/preview/result.png" width="240" alt="Quiz results">

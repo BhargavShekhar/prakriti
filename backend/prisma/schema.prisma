@@ -29,6 +29,7 @@ model User {
   quizAttempts  QuizAttempt[]
   observations  Observation[]
   checkIns      CheckIn[]
+  gangaCampaign GangaCampaign?
 
   @@unique([email])
   @@map("user")
@@ -321,4 +322,14 @@ enum ObservationCategory {
   BIRD
   ANIMAL
   OTHER
+}
+
+model GangaCampaign {
+  userId    String   @id
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  revision  Int
+  projects  String[]
+  collected Int[]
+
+  @@map("ganga_campaign")
 }

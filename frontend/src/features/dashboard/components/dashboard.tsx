@@ -1,5 +1,5 @@
 import { Link } from "react-router";
-import { ArrowRight, Camera, Heart, BookOpen, Sparkles } from "lucide-react";
+import { ArrowRight, Camera, Heart, BookOpen, Sparkles, Waves } from "lucide-react";
 import { authClient } from "../../../lib/auth-client";
 import { QuizSection } from "../../quiz/components/quiz-section";
 import { useCheckIn } from "../../checkin/hooks/use-check-in";
@@ -46,6 +46,13 @@ export function Dashboard() {
           Try loading your check-in again
         </button>
       )}
+      <Link to="/save-the-ganga" className="checkin-link ganga-link">
+        <Waves color="#11687a" size={28} />
+        <strong>Save the Ganga</strong>
+        <span>Clean the river and bring back wildlife in 8 missions.</span>
+        <b className="ml-auto">Play</b>
+        <ArrowRight size={20} />
+      </Link>
       <section>
         <h2 className="section-heading">
           <Sparkles fill="#ffd154" color="#975816" />

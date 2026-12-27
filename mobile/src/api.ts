@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 
 export type Student = { id: string; name: string; username?: string; school?: string; grade?: string };
 export type Pack = { name: string; slug: string; description: string | null };
-export type Screen = "Home" | "Quizzes" | "Observe" | "Journal" | "Map" | "Account" | "Check-in" | "Ranks";
+export type Screen = "Ganga" | "Home" | "Quizzes" | "Observe" | "Journal" | "Map" | "Account" | "Check-in" | "Ranks";
 export type Go = (screen: Screen) => void;
 export type LocationFix = { lat: number; lng: number; accuracy: number };
 export type Cell = { lat: number; lng: number; count: number; byCategory?: Record<string, number> };

@@ -1,3 +1,4 @@
+import { gangaRouter } from "../modules/ganga.js";
 import { registerStudent } from "../modules/student.js";
 import { adminRouter } from "../modules/admin/admin.routes.js";
 import express from "express";
@@ -47,6 +48,7 @@ export function createExpressApp(): Express {
     app.use("/api/observations", observationRouter);
     app.use("/api/check-in", checkInRouter);
     app.use("/api/map", mapRouter);
+    app.use("/api/ganga", gangaRouter);
 
     app.use((_req, _res, next) => {
         next(ApiError.notfound("Route not found"));
