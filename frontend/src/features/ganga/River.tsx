@@ -1,6 +1,7 @@
 import { useEffect, useEffectEvent, useRef, useState } from "react";
-import { activities, drift, driftBase, missions, type Progress } from "./campaign";
+import { activities, drift, driftBase, missions, type Progress, type campaign } from "./campaign";
 import type { Play } from "./sound";
+import { RiverLife } from "./RiverLife";
 import { Water } from "./Water";
 import { Sprite } from "./Sprite";
 
@@ -32,10 +33,12 @@ type Props = {
   start: Point;
   progress: Progress;
   play: Play;
-  collect: (id: number) => void;
+  game: ReturnType<typeof campaign>;
+  paused: boolean;
+  changeLitter: (id: number, pickedUp: boolean) => void;
   enter: (index: number, position: Point) => void;
 };
-export function River({ start, progress, play, collect, enter }: Props) {
+export function River({ start, progress, game, paused, play, changeLitter, enter }: Props) {
   const view = useRef<HTMLDivElement>(null);
   const world = useRef<HTMLDivElement>(null);
   const hull = useRef<HTMLDivElement>(null);
@@ -46,14 +49,20 @@ export function River({ start, progress, play, collect, enter }: Props) {
   const [moving, setMoving] = useState(false);
   const [showMap, setShowMap] = useState(false);
   const [message, setMessage] = useState("");
-  const bonus = progress.collected.filter(id => id >= driftBase).length;
+  const afloat = drift.length - progress.collected.filter(id => id >= driftBase).length;
+  const stopped = useEffectEvent(() => paused || showMap);
+  useEffect(() => {
+    if (!message) return;
+    const timer = setTimeout(() => setMessage(""), 3200);
+    return () => clearTimeout(timer);
+  }, [message]);
   const pickup = useEffectEvent((p: Point) => {
     const index = drift.findIndex(([x, y], i) => !progress.collected.includes(driftBase + i) &&
       distance(p, { x, y }) < 42);
     if (index >= 0) {
-      collect(driftBase + index);
+      changeLitter(driftBase + index, true);
       play("splash");
-      setMessage("Litter collected!");
+      setMessage(afloat === 1 ? "All clear! Watch for passing boats." : "Litter collected!");
     }
   });
   const paddle = useEffectEvent(() => play("paddle"));
@@ -92,6 +101,11 @@ export function River({ start, progress, play, collect, enter }: Props) {
     function animate(now: number) {
       const dt = Math.min((now - last) / 1000, .05);
       last = now;
+      if (stopped()) {
+        keys.clear();
+        frame = requestAnimationFrame(animate);
+        return;
+      }
       const p = position.current;
       const target = destination.current;
       let dx = 0, dy = 0;
@@ -169,6 +183,12 @@ export function River({ start, progress, play, collect, enter }: Props) {
         onPointerMove={e => { if (e.currentTarget.hasPointerCapture(e.pointerId)) point(e); }}>
         <div className="gg-world" ref={world}>
           <Water overhead />
+          <RiverLife boat={position} collected={progress.collected} wildlife={game.wildlife}
+            water={game.water} paused={paused || showMap} onDrop={id => {
+              changeLitter(id, false);
+              play("splash");
+              setMessage("A visitor dropped litter. Sail over it to pick it up.");
+            }} />
           {missions.map((m, i) => <button key={m.name} tabIndex={-1} className="gg-marker"
             data-near={dock === i} data-done={progress.projects[i] !== "open"}
             style={{ left: m.x, top: m.y }}
@@ -185,22 +205,27 @@ export function River({ start, progress, play, collect, enter }: Props) {
           <path d="M2 5 9 2 15 5 22 2V19L15 22 9 19 2 22ZM9 2V19M15 5V22"/>
         </svg>{showMap ? "Close" : "Set course"}
       </button>
-      <div className="gg-count">Litter {bonus}/{drift.length}</div>
+      <div className="gg-count" aria-live="polite">{afloat ? afloat + " afloat" : "River clear"}</div>
       {showMap && <div className="gg-ports">
-        {missions.map((site, i) => <button key={i} onClick={() => sail(i)}>
+        {game.stops.map((site, i) => <button key={i} onClick={() => sail(i)}>
           <strong>{i + 1} · {site.name}</strong>
-          <small>{progress.projects[i] === "open" ? activities[site.tasks[0]] : "Restored"}</small>
+          <small>{site.done ? "Restored" : site.current ? activities[site.current.type] : "Choose a project"}</small>
         </button>)}
       </div>}
     </div>
-    <div className="gg-task">
+    <div className="gg-task gg-dock">
       <div aria-live="polite">
         <h2>{course !== null ? "Sailing to " + missions[course].name :
           dock !== null ? missions[dock].name + (progress.projects[dock] !== "open" ? " · Restored" : "") : "Explore the Ganga"}</h2>
-        <p>{message || "Tap the water or use arrow keys to steer. Sail over litter to collect it."}</p>
+        <p>{message || (dock !== null && course === null && !game.stops[dock].done
+          ? "Complete three tasks and choose a river project."
+          : game.finished ? "Sail over new litter to collect it. Your projects stay restored." :
+            "Sail over litter to collect it. Use Set course to visit another stop.")}</p>
       </div>
-      {dock !== null && course === null && progress.projects[dock] === "open" &&
-        <button className="gg-primary" onClick={() => enter(dock, { ...position.current })}>Start tasks →</button>}
+      {dock !== null && course === null && !showMap && progress.projects[dock] === "open" &&
+        <button className="gg-primary" onClick={() => enter(dock, { ...position.current })}>
+          {game.stops[dock].fraction > 0 ? "Continue" : "Start tasks"} →
+        </button>}
     </div>
   </>;
 }

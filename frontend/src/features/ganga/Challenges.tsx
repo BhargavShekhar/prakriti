@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { activities, litter, slots, type Task } from "./campaign";
 import { channel, flow, pipeBoard, stepsBetween, turn } from "./puzzles";
+import { Guide } from "./Guide";
 import { Sprite } from "./Sprite";
 import { Water } from "./Water";
 import type { Play } from "./sound";
@@ -12,26 +13,28 @@ type Props = {
   task: Task;
   collected: number[];
   water: number;
+  paused: boolean;
+  onPause: (value: boolean) => void;
   play: Play;
   advance: (ids: number[]) => void;
 };
 
-function Board({ task, stage, children, description, actions, counter, tool, hint }: Props & {
-  children: ReactNode; description: string; actions?: ReactNode; counter: string; tool?: string; hint?: string;
+function Board({ task, stage, children, description, actions, counter, tool, hint, onPause }: Props & {
+  children: ReactNode; description: string; actions?: ReactNode; counter: ReactNode; tool?: string; hint?: string;
 }) {
   return <>
+    <div className="gg-objective">
+      <h2>{activities[task.type]}<span>Task {task.step + 1}/3</span></h2>
+      <Guide activity={task.type} onPause={onPause} />
+    </div>
+    <p className="gg-instruction" role="status" data-warning={!!hint}>{hint || description}</p>
     <div className="gg-scene" data-tool={tool} role="group" aria-label={activities[task.type]}>
       <Water rain={stage === 4} />
-      {children}
-      <div className="gg-count">{counter}</div>
-      {hint && <div className="gg-hint" role="status">{hint}</div>}
-    </div>
-    <div className="gg-task">
-      <div>
-        <h2>{activities[task.type]}<span>Task {task.step + 1}/3</span></h2>
-        <p>{description}</p>
+      <div className="gg-toolbar">
+        {actions && <div className="gg-tools" role="group" aria-label={tool ? "Choose a tool" : "Task controls"}>{actions}</div>}
+        <div className="gg-count">{counter}</div>
       </div>
-      {actions && <div className="gg-tools">{actions}</div>}
+      {children}
     </div>
   </>;
 }
@@ -40,7 +43,7 @@ function Cleanup(props: Props) {
   const { stage, task, collected, play, advance, water } = props;
   const rescue = task.type === "rescue";
   const timed = task.type === "rush";
-  const [cut, setCut] = useState(false);
+  const [cut, setCut] = useState(rescue);
   const [hint, setHint] = useState("");
   const [picked, setPicked] = useState<number[]>([]);
   const [remaining, setRemaining] = useState<number | null>(null);
@@ -48,17 +51,18 @@ function Cleanup(props: Props) {
   const limit = 22 - stage + Math.min(water, 4) * 2;
   const running = timed && remaining !== null && remaining > 0;
   useEffect(() => {
-    if (!running) return;
+    if (!running || props.paused) return;
     const tick = setInterval(() => {
       if (!document.hidden) setRemaining(t => Math.max(0, (t ?? 0) - 1));
     }, 1000);
     return () => clearInterval(tick);
-  }, [running]);
+  }, [running, props.paused]);
 
   const size = rescue ? 6 : timed ? 9 : task.ids.length;
   const done = timed || rescue ? picked : task.ids.filter(id => collected.includes(id));
-  const description = rescue ? "Select cutters and snip the knots in order from 1 to 6." :
-    "Pick up litter with gloves. Switch to cutters for nets.";
+  const description = rescue ? (cut ? "Tap knot " + (done.length + 1) + " with the cutters to loosen the net." : "Choose Cutters to free the turtle.") :
+    cut ? "Tap the green fishing nets. Use Gloves for loose litter." :
+      "Tap loose litter with Gloves. Use Cutters for green nets.";
   function pickup(id: number, net: boolean) {
     if (cut !== net || (rescue && id !== done.length)) {
       setHint(cut !== net ? net ? "Choose cutters for the net." : "Use gloves for loose litter." :
@@ -75,7 +79,7 @@ function Cleanup(props: Props) {
   }
 
   return <Board {...props} tool={active ? cut ? "cut" : "grab" : undefined} hint={hint}
-    description={description} counter={(running ? remaining + "s · " : "") + done.length + "/" + size + (rescue ? " knots" : " collected")}
+    description={description} counter={<span>{running && remaining + "s · "}{done.length}/{size}<span className="gg-unit">{rescue ? " knots" : " collected"}</span></span>}
     actions={active && [false, true].map(value =>
       <button key={Number(value)} aria-pressed={value === cut} onClick={() => {
         setCut(value); setHint(""); play("switch");
@@ -138,12 +142,12 @@ function Signals(props: Props) {
   const [hint, setHint] = useState("");
   const watching = flash >= 0 && flash < sequence.length * 2;
   useEffect(() => {
-    if (!watching) return;
+    if (!watching || props.paused) return;
     const timer = setTimeout(() => setFlash(f => f + 1), flash % 2 ? 220 : 620);
     return () => clearTimeout(timer);
-  }, [watching, flash]);
+  }, [watching, flash, props.paused]);
   return <Board {...props} counter={index + "/" + sequence.length + " signals"} hint={hint}
-    description={watching ? "Watch the flashing buoys." : "Watch the pattern, then tap the buoys in the same order."}
+    description={watching ? "Watch the flashing buoys." : flash < 0 ? "Choose Watch signals to see the pattern." : "Your turn! Tap the buoys in the order they flashed."}
     actions={<button className="gg-primary" disabled={watching} onClick={() => {
       setHint(""); setIndex(0); setFlash(0); play("switch");
     }}>{flash < 0 ? "Watch signals" : "Replay"}</button>}>

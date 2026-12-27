@@ -1,5 +1,6 @@
-import { useState } from "react";
+import { useLayoutEffect, useState } from "react";
 import { activities, animals, campaign, finishProject, missions, newVoyage, type Project, type Sync } from "./campaign";
+import { Guide } from "./Guide";
 import { Challenge } from "./Challenges";
 import { River } from "./River";
 import { Sprite } from "./Sprite";
@@ -27,10 +28,12 @@ function Icon({ name }: { name: keyof typeof icons }) {
 const launch = { x: 421, y: 1156 };
 
 export function Game({ sync }: { sync: Sync }) {
-  const { progress, status, update, retry } = useCampaign(sync);
+  const { progress, status, update, retry, changeLitter } = useCampaign(sync);
   const { muted, failed, toggle, play } = useRiverSound();
   const [stage, setStage] = useState<number | null>(null);
   const [boat, setBoat] = useState(launch);
+  const [paused, setPaused] = useState(false);
+  useLayoutEffect(() => { window.scrollTo(0, 0); }, [stage]);
   const [confirm, setConfirm] = useState(false);
   const [last, setLast] = useState("");
   if (!progress) return <div className="gg gg-loading" role="status">
@@ -41,6 +44,7 @@ export function Game({ sync }: { sync: Sync }) {
   const game = campaign(progress);
   const { stops, health, water, habitat, completed, wildlife, finished } = game;
   const site = stage === null ? null : stops[stage];
+  const onRiver = !site || site.done;
   const goal = finished && wildlife < 3 ? "Try a different mix of projects next time." :
     wildlife === 0 ? "Complete a project to bring back fish." :
     wildlife === 1 ? "Restore 2 habitats to bring back turtles." :
@@ -61,9 +65,11 @@ export function Game({ sync }: { sync: Sync }) {
     play("bell");
   }
 
-  return <div className="gg" data-mission={stage}>
+  return <div className="gg" data-mission={stage} data-playing={!onRiver}>
     <div className="gg-header">
-      <h1><Icon name="river" />Save the Ganga</h1>
+      {onRiver ? <h1><Icon name="river" />Save the Ganga</h1> :
+        <button className="gg-back" onClick={() => { setStage(null); play("switch"); }}>← Boat</button>}
+      {!onRiver && <strong className="gg-site-name">{site.name}</strong>}
       <span className="gg-save" role="status">
         {status === "saved" && <><Icon name="check" /> Saved</>}
         {status === "saving" && "Saving…"}
@@ -75,7 +81,7 @@ export function Game({ sync }: { sync: Sync }) {
     </div>
     {failed && <p role="alert">Sound unavailable. Tap the speaker to retry.</p>}
     {status === "conflict" && <p role="alert">Another device saved first. We opened that save for you.</p>}
-    <div className="gg-bar">
+    {onRiver && <div className="gg-bar">
       <div className="gg-steps">
         <strong>Stops restored <b>{completed}/{missions.length}</b></strong>
         <div aria-hidden>{stops.map((s, i) =>
@@ -85,10 +91,17 @@ export function Game({ sync }: { sync: Sync }) {
         <strong>River health <b>{health}%</b></strong>
         <div><i style={{ width: health + "%" }} /></div>
       </div>
-    </div>
+    </div>}
 
     {stage === null || !site || site.done ? <>
-      <River start={boat} progress={progress} play={play} collect={id => advance([id])}
+      <div className="gg-tutorial">
+        <p>{finished ? "Watch for wildlife and keep the river clean as visitors pass." :
+          completed === 0 ? "Tap the river to steer, or start at a numbered stop." :
+          "Sail over litter to collect it. Choose a stop for tasks."}</p>
+        <Guide onPause={setPaused} />
+      </div>
+      <River start={boat} progress={progress} game={game} paused={paused} play={play}
+        changeLitter={changeLitter}
         enter={(index, point) => {
           play("paddle");
           setStage(index);
@@ -111,13 +124,9 @@ export function Game({ sync }: { sync: Sync }) {
         </div> : <button className="gg-primary" onClick={() => setConfirm(true)}>Play again</button>}
       </div>}
     </> : <>
-      <div className="gg-site">
-        <button onClick={() => { setStage(null); play("switch"); }}>← Boat</button>
-        <strong>{site.name}</strong>
-      </div>
       {site.current ? <>
         <Challenge key={stage + "-" + site.current.step} stage={stage} task={site.current} collected={progress.collected}
-          water={water} play={play} advance={advance} />
+          water={water} play={play} advance={advance} paused={paused} onPause={setPaused} />
         <p className="gg-next">{site.current.step < 2 ? "Next · " + activities[site.tasks[site.current.step + 1]] :
           "Next · Choose a river project"}</p>
       </> : <>

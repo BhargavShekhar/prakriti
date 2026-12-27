@@ -56,7 +56,8 @@ export function Water({ overhead = false, rain = false }: { overhead?: boolean; 
       }
       while (rings.length && now - rings[0].born > 730) rings.shift();
       for (const ring of rings) {
-        const p = (now - ring.born) / 730;
+        // A pointer event can occur just after the current frame timestamp.
+        const p = Math.max(0, now - ring.born) / 730;
         ctx!.strokeStyle = "#efffff";
         ctx!.globalAlpha = 1 - p;
         ctx!.lineWidth = 2 - p;

@@ -98,3 +98,17 @@ export function finishProject(progress: Progress, stage: number, project: Projec
 }
 
 export const slots = [[17,51],[49,54],[80,50],[32,69],[65,69],[77,87],[20,86],[48,87],[89,68]];
+
+// Reuse cleared drift positions so returning litter fits existing account saves.
+// Prefer the stretch in view, and keep drops away from the player's hull.
+export function dropSite(collected: number[], boat: { x: number; y: number }, random = Math.random) {
+  const options = collected.filter(id => id >= driftBase && id < driftBase + drift.length)
+    .map(id => {
+      const [x, y] = drift[id - driftBase];
+      return { id, x, y, distance: Math.hypot(x - boat.x, y - boat.y) };
+    })
+    .filter(site => site.distance > 80)
+    .sort((a, b) => a.distance - b.distance);
+  const nearby = options.filter(site => site.distance < 215);
+  return nearby.length ? nearby[Math.floor(random() * nearby.length)] : options[0];
+}

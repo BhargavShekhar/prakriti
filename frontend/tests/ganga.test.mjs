@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { activities, campaign, finishProject, missions, newVoyage, restore } from "../src/features/ganga/campaign.ts";
+import { activities, campaign, finishProject, missions, newVoyage, restore, dropSite, drift, driftBase } from "../src/features/ganga/campaign.ts";
 import { channel, flow, pipeBoard, stepsBetween, turn } from "../src/features/ganga/puzzles.ts";
 
 test("legacy saves keep project choices and in-progress or cleared tasks", () => {
@@ -71,4 +71,24 @@ test("pipe puzzles start disconnected and have a solution", () => {
     }
     assert.equal(flow(board).connected, true);
   }
+});
+
+test("visitor litter uses cleared positions without undoing restoration", () => {
+  const boat = { x: 421, y: 1156 };
+  const progress = newVoyage();
+  assert.equal(dropSite([], boat), undefined);
+  assert.equal(dropSite([0, 30, 119], boat), undefined);
+  assert.equal(dropSite([driftBase], { x: drift[0][0], y: drift[0][1] }), undefined);
+  progress.projects = missions.map((_, i) => i % 2 ? "habitat" : "water");
+  progress.collected = drift.map((_, i) => driftBase + i);
+  const before = campaign(progress);
+  const first = dropSite(progress.collected, boat, () => 0);
+  const second = dropSite(progress.collected, boat, () => .99);
+  assert.ok(first && second && first.id !== second.id);
+  assert.ok(first.distance <= 215 && second.distance <= 215);
+  progress.collected = progress.collected.filter(id => id !== first.id);
+  assert.deepEqual(campaign(restore(progress)), before);
+  assert.equal(progress.collected.length, drift.length - 1);
+  progress.collected.push(first.id);
+  assert.equal(progress.collected.length, drift.length);
 });

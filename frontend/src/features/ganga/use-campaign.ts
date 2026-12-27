@@ -54,6 +54,15 @@ export function useCampaign(sync: Sync) {
     void flush();
   }
 
+  // A pickup and a visitor drop can happen in the same animation frame.
+  // Apply both to the newest pending save before React renders again.
+  function changeLitter(id: number, pickedUp: boolean) {
+    const latest = pending.current ?? progress;
+    if (!latest || latest.collected.includes(id) === pickedUp) return;
+    const collected = pickedUp ? [...latest.collected, id] : latest.collected.filter(n => n !== id);
+    update({ ...latest, collected });
+  }
+
   function retry() {
     if (progress) void flush();
     else {
@@ -62,5 +71,5 @@ export function useCampaign(sync: Sync) {
     }
   }
 
-  return { progress, status, update, retry };
+  return { progress, status, update, retry, changeLitter };
 }
