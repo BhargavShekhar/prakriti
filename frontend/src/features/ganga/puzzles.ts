@@ -1,3 +1,8 @@
+// Include the position so consecutive signals for the same buoy are announced separately.
+export function signalCue(sequence: number[], position: number) {
+  return `Signal ${position + 1} of ${sequence.length}. Buoy ${sequence[position] + 1}.`;
+}
+
 // Pipe exits use one bit per compass direction, clockwise from north.
 export function turn(mask: number) {
   return ((mask << 1) & 15) | (mask >> 3);

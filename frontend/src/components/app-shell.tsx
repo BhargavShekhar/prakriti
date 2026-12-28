@@ -1,20 +1,29 @@
 import { useEffect } from "react";
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router";
-import { BookOpen, Camera, ClipboardList, House, LogOut, Map, Trophy } from "lucide-react";
+import {
+  RiBookOpenLine,
+  RiCameraLine,
+  RiClipboardLine,
+  RiHome4Line,
+  RiLogoutBoxRLine,
+  RiMap2Line,
+  RiTrophyLine,
+} from "@remixicon/react";
 import { Brand } from "./brand";
 import { authClient } from "../lib/auth-client";
 import { queryClient } from "../lib/query-client";
 import { useSignout } from "../features/auth/hooks/use-signout";
 import { useDiscoveryDraft } from "../features/observe/hooks/use-discovery";
+import { useQuizDrafts } from "../features/quiz/hooks/use-quiz-drafts";
 
 const tabs = [
-  { to: "/", label: "Home", icon: House },
-  { to: "/journal", label: "Journal", icon: BookOpen },
-  { to: "/observe", label: "Observe", icon: Camera },
-  { to: "/map", label: "Map", icon: Map },
-  { to: "/leaderboard", label: "Ranks", icon: Trophy },
+  { to: "/", label: "Home", icon: RiHome4Line },
+  { to: "/journal", label: "Journal", icon: RiBookOpenLine },
+  { to: "/observe", label: "Observe", icon: RiCameraLine },
+  { to: "/map", label: "Map", icon: RiMap2Line },
+  { to: "/leaderboard", label: "Ranks", icon: RiTrophyLine },
 ];
-const manage = { to: "/admin", label: "Manage", icon: ClipboardList };
+const manage = { to: "/admin", label: "Manage", icon: RiClipboardLine };
 
 export function AppShell() {
   const { data } = authClient.useSession();
@@ -23,6 +32,7 @@ export function AppShell() {
   const { pathname } = useLocation();
   const signout = useSignout();
   const discovery = useDiscoveryDraft();
+  const quizzes = useQuizDrafts();
   useEffect(() => {
     window.scrollTo(0, 0);
   }, [pathname]);
@@ -52,7 +62,7 @@ export function AppShell() {
           <nav aria-label="Main">
             {navigation.map(({ to, label, icon: Icon }) => (
               <NavLink key={to} to={to} end={to === "/"}>
-                <Icon size={21} strokeWidth={2.3} />
+                <Icon size={21} aria-hidden />
                 {label}
               </NavLink>
             ))}
@@ -62,18 +72,18 @@ export function AppShell() {
             disabled={signout.isPending || discovery.create.isPending}
             onClick={handleSignout}
           >
-            <LogOut size={18} />
+            <RiLogoutBoxRLine size={18} />
             {signout.isPending ? "Signing out…" : "Sign out"}
           </button>
         </div>
       </header>
-      <main className="content" key={pathname}>
+      <main className={pathname === "/" ? "content home" : "content"} key={pathname}>
         {signout.error && (
           <p role="alert" className="text-center text-destructive">
             {signout.error.message}
           </p>
         )}
-        <Outlet context={discovery} />
+        <Outlet context={{ ...discovery, quizzes }} />
       </main>
     </>
   );

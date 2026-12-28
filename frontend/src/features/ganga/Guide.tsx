@@ -1,3 +1,4 @@
+import { RiQuestionLine } from "@remixicon/react";
 import { useRef } from "react";
 import { activities, type Activity } from "./campaign";
 import { Sprite } from "./Sprite";
@@ -10,8 +11,8 @@ const tips: Record<Activity, string[]> = {
   rescue: ["Choose Cutters. Start with knot 1, then cut 2, 3, 4, 5 and 6. The numbers stay in place as the net comes loose."],
   sort: ["Look at the item’s name. A PET bottle goes in Plastic and an aluminium can goes in Metal.",
     "A foil-lined packet or coated cup has more than one material. Choose Mixed."],
-  signal: ["Tap Watch signals. Remember the numbers of the yellow buoys in order. The same buoy can flash twice.",
-    "When the lights stop, tap the sequence. Replay shows the same pattern again."],
+  signal: ["Choose Watch signals to play the pattern, or Step by step to read one number at a time. The same buoy can appear twice.",
+    "After the last step, choose My turn. Repeat the buoy numbers in order. Replay shows the same pattern again."],
   trace: ["Tap a question mark to take a sample. The number tells you how many squares away the leak is.",
     "A 1 means the leak is directly above, below, left or right. Compare two samples to narrow the search."],
   pipes: ["Tap a tile to rotate it a quarter turn. Start at In on the left. The connected pipes turn blue.",
@@ -27,9 +28,7 @@ export function Guide({ activity, onPause }: { activity?: Activity; onPause: (va
       dialog.current?.showModal();
       onPause(true);
     }}>
-      <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" aria-hidden>
-        <circle cx="12" cy="12" r="10"/><path d="M9 9a3 3 0 1 1 4.4 2.7Q12 12.5 12 14M12 17h.01"/>
-      </svg>{activity ? "Hint" : "How to play"}
+      <RiQuestionLine size={19} aria-hidden />{activity ? "Hint" : "How to play"}
     </button>
     <dialog className="gg-guide" aria-labelledby="gg-guide-title" ref={dialog} onClose={() => onPause(false)}>
       <h2 id="gg-guide-title">{activity ? activities[activity] : "How to play"}</h2>

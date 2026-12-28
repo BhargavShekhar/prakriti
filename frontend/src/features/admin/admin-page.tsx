@@ -101,13 +101,15 @@ function Review({ row }: { row: Submission }) {
   const save = useMutation({
     mutationFn: (isRare: boolean) =>
       request({ url: "/api/admin/observations/" + row.id, method: "PATCH", data: { isRare } }),
-    onSuccess() {
-      client.invalidateQueries({ queryKey: ["admin", "observations"] });
-      client.invalidateQueries({ queryKey: ["map"] });
+    async onSuccess() {
+      await Promise.all([
+        client.invalidateQueries({ queryKey: ["admin", "observations"] }),
+        client.invalidateQueries({ queryKey: ["map"] }),
+      ]);
     },
   });
   return (
-    <article className="grid gap-5 rounded-xl border p-4 sm:grid-cols-[14rem_1fr]">
+    <article className="grid gap-5 border-b py-5 sm:grid-cols-[14rem_minmax(0,1fr)]">
       <a href={row.imageUrl} target="_blank" rel="noreferrer">
         <img
           className="w-full rounded-lg object-contain max-h-80"
@@ -137,7 +139,14 @@ function Review({ row }: { row: Submission }) {
         </p>
         <div className="flex flex-wrap gap-2">
           {(!row.reviewedAt || row.isRare) && (
-            <Button disabled={save.isPending} onClick={() => save.mutate(false)}>
+            <Button disabled={save.isPending} onClick={() => {
+              if (row.isRare && !window.confirm(
+                "Clear the rare flag for " + (row.nameGuess || row.category) + " in " + row.pack.name +
+                " (" + new Date(row.createdAt).toLocaleDateString() + ")?\n\n" +
+                "Its area may appear on the shared Discovery map again. Cancel to keep it hidden."
+              )) return;
+              save.mutate(false);
+            }}>
               {row.isRare ? "Clear rare flag" : "Mark reviewed"}
             </Button>
           )}
@@ -170,7 +179,7 @@ function Records({ kind }: { kind: "students" | "observations" }) {
         "imageUrl" in row ? (
           <Review key={row.id} row={row} />
         ) : (
-          <article key={row.id} className="grid gap-2 rounded-xl border p-4">
+          <article key={row.id} className="grid gap-2 border-b py-4">
             <Identity user={row} />
             <p className="text-sm">
               Joined {new Date(row.createdAt).toLocaleDateString()} · {row._count.observations} observations ·{" "}
@@ -220,14 +229,14 @@ export function AdminPage() {
     );
   }
   return (
-    <section className="mx-auto grid max-w-5xl gap-6 py-3">
-      <h1 className="text-2xl font-bold">Research desk</h1>
-      <div className="flex justify-between gap-1 rounded-2xl bg-muted p-1 sm:w-fit">
+    <section className="research mx-auto grid max-w-6xl gap-7">
+      <h1>Research desk</h1>
+      <div className="flex flex-wrap gap-1 border-b pb-3">
         {(["quizzes", "students", "observations"] as const).map((t) => (
           <Button
             key={t}
             aria-pressed={tab === t}
-            className="grow px-1 text-[13px] sm:px-5 sm:text-base"
+            className="px-1.5 text-[13px] sm:px-5 sm:text-base"
             variant={t === tab ? "default" : "ghost"}
             onClick={() => setTab(t)}
           >

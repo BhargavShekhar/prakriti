@@ -2,7 +2,7 @@ import { useState } from "react";
 import type { ChangeEvent, FormEvent } from "react";
 import { useNavigate, Link } from "react-router";
 import { Welcome, GoogleIcon, Password } from "./welcome";
-import { ArrowRight, UserRound } from "lucide-react";
+import { RiArrowRightLine, RiUser3Line } from "@remixicon/react";
 import { Input } from "../../../components/ui/input";
 import { Label } from "../../../components/ui/label";
 import { Button } from "../../../components/ui/button";
@@ -81,7 +81,7 @@ export function SigninForm() {
           <div className="grid gap-2">
             <Label htmlFor="email">Username or email</Label>
             <div className="auth-input">
-              <UserRound size={20} aria-hidden />
+              <RiUser3Line size={20} aria-hidden />
               <Input
                 id="email"
                 name="email"
@@ -132,7 +132,7 @@ export function SigninForm() {
             disabled={signinMutation.isPending || googleMutation.isPending}
           >
             {signinMutation.isPending ? "Signing in..." : "Sign in"}
-            <ArrowRight className="size-5" />
+            <RiArrowRightLine className="size-5" />
           </Button>
           <div className="or">or</div>
           <Button

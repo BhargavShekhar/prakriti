@@ -2,7 +2,7 @@ import { useState } from "react";
 import type { ChangeEvent, FormEvent } from "react";
 import { Link, useNavigate } from "react-router";
 import { Welcome, GoogleIcon, Password } from "./welcome";
-import { ArrowRight, UserRound } from "lucide-react";
+import { RiArrowRightLine, RiUser3Line } from "@remixicon/react";
 import { Input } from "../../../components/ui/input";
 import { Label } from "../../../components/ui/label";
 import { Button } from "../../../components/ui/button";
@@ -124,15 +124,15 @@ export function SignupForm() {
       <h1>Join the explorers</h1>
       <div className="auth-mode">
         <button type="button" aria-pressed={student} onClick={() => switchMode(true)}>
-          <UserRound size={17} /> Student
+          <RiUser3Line size={17} /> Student
         </button>
         <button type="button" aria-pressed={!student} onClick={() => switchMode(false)}>
           Email account
         </button>
       </div>
-      <p>
+      <p id="account-visibility">
         {student
-          ? "Choose a nickname for the leaderboard. Only researchers see your name, school and class."
+          ? "Your username appears on the leaderboard. Pick a nickname like river_owl without your real name or school. Your first name, school and class are for researchers."
           : "Register with your email address."}
       </p>
       <form onSubmit={handleSubmit} noValidate>
@@ -159,11 +159,12 @@ export function SignupForm() {
             (["username", "school", "grade"] as const).map((key) => (
               <div key={key} className="grid gap-2">
                 <Label htmlFor={key}>
-                  {{ username: "Username", school: "School or group", grade: "Class" }[key]}
+                  {{ username: "Username on Ranks", school: "School or group", grade: "Class" }[key]}
                 </Label>
                 <Input
                   name={key}
                   id={key}
+                  aria-describedby={key === "username" ? "account-visibility" : undefined}
                   aria-invalid={!!errors[key]}
                   value={values[key]}
                   onChange={handleChange}
@@ -250,7 +251,7 @@ export function SignupForm() {
             disabled={signupMutation.isPending || googleMutation.isPending}
           >
             {signupMutation.isPending ? "Creating account..." : "Create account"}
-            <ArrowRight className="size-5" />
+            <RiArrowRightLine className="size-5" />
           </Button>
           <div className="or">or</div>
           <Button

@@ -13,7 +13,8 @@ const blank = {
   nameGuess: "",
   wonder: "",
   spot: "",
-  elevation: "",
+  // null allows a GPS suggestion. An empty string means the student cleared it.
+  manualElevation: null as string | null,
   waterLevel: "",
   loc: null as PreciseLocation | null,
 };
@@ -21,7 +22,13 @@ const blank = {
 // Keep photos and GPS in the signed-in shell only. Never write drafts to browser storage.
 export function useDiscoveryDraft() {
   const [draft, setDraft] = useState(blank);
+  // Older journal responses can omit the category. Keep the student's own
+  // choice for entries created in this signed-in session.
+  const [savedCategories, setSavedCategories] = useState<Record<string, Category>>({});
   const create = useCreateObservation();
+  function rememberCategory(id: string, category: Category) {
+    setSavedCategories(previous => ({ ...previous, [id]: category }));
+  }
   function update(changes: Partial<typeof blank>) {
     setDraft((previous) => ({ ...previous, ...changes }));
   }
@@ -29,7 +36,10 @@ export function useDiscoveryDraft() {
     create.reset();
     setDraft(blank);
   }
-  return { draft, update, reset, create };
+  function replacePhoto(photo: File, keepNotes: boolean) {
+    setDraft(previous => ({ ...(keepNotes ? previous : blank), photo, loc: null }));
+  }
+  return { draft, update, reset, create, replacePhoto, savedCategories, rememberCategory };
 }
 
 export function useDiscovery() {

@@ -1,5 +1,6 @@
 import { useState, type ReactNode, type ComponentProps } from "react";
-import { Eye, EyeOff, LockKeyhole } from "lucide-react";
+import { RiEyeLine, RiEyeOffLine, RiLockPasswordLine } from "@remixicon/react";
+import "./welcome.css";
 import { Brand } from "../../../components/brand";
 import { Input } from "../../../components/ui/input";
 
@@ -8,9 +9,6 @@ export function Welcome({ children, signup = false }: { children: ReactNode; sig
     <main className={signup ? "welcome register" : "welcome"}>
       <div className="valley" aria-hidden>
         <img src="/valley.webp" fetchPriority="high" alt="" />
-        {Array.from({ length: 7 }, (_, i) => (
-          <i key={i} />
-        ))}
       </div>
       <section className="paper">
         <Brand />
@@ -24,14 +22,14 @@ export function Password(props: ComponentProps<typeof Input>) {
   const [visible, toggle] = useState(false);
   return (
     <div className="auth-input">
-      <LockKeyhole size={19} aria-hidden />
+      <RiLockPasswordLine size={19} aria-hidden />
       <Input {...props} type={visible ? "text" : "password"} className="pr-12" />
       <button
         type="button"
         aria-label={visible ? "Hide password" : "Show password"}
         onClick={() => toggle(!visible)}
       >
-        {visible ? <EyeOff size={20} /> : <Eye size={20} />}
+        {visible ? <RiEyeOffLine size={20} /> : <RiEyeLine size={20} />}
       </button>
     </div>
   );

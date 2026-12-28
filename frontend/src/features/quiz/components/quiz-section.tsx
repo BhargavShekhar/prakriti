@@ -5,6 +5,7 @@ import { Skeleton } from "../../../components/ui/skeleton";
 import { usePacks } from "../../packs/hooks/use-packs";
 import { useMyAttempts } from "../hooks/use-my-attempts";
 import { PackQuizCard } from "./pack-quiz-card";
+import { resumeFirst } from "../drafts";
 
 const gridClass = "pack-list";
 
@@ -16,8 +17,8 @@ export function QuizSection() {
   if (packs.isPending || attempts.isPending) {
     return (
       <div className={gridClass}>
-        <Skeleton className="h-56 rounded-xl" />
-        <Skeleton className="h-56 rounded-xl" />
+        <Skeleton className="h-32 rounded-lg" />
+        <Skeleton className="h-32 rounded-lg" />
       </div>
     );
   }
@@ -50,7 +51,7 @@ export function QuizSection() {
 
   return (
     <div className={gridClass}>
-      {packs.data.map((pack) => (
+      {resumeFirst(packs.data, attemptByPack).map((pack) => (
         <PackQuizCard key={pack.id} pack={pack} attempt={attemptByPack.get(pack.slug)} />
       ))}
     </div>

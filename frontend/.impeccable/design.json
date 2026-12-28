@@ -1,0 +1,388 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-28T03:57:26.260996+00:00",
+  "title": "Design System: Prakriti Web",
+  "extensions": {
+    "colorMeta": {
+      "forest": {
+        "role": "primary",
+        "displayName": "Forest",
+        "canonical": "#103f32",
+        "tonalRamp": [
+          "oklch(15.0% 0.011 193.4)",
+          "oklch(26.4% 0.030 193.4)",
+          "oklch(37.9% 0.054 193.4)",
+          "oklch(49.3% 0.074 193.4)",
+          "oklch(60.7% 0.083 193.4)",
+          "oklch(72.1% 0.071 193.4)",
+          "oklch(83.6% 0.042 193.4)",
+          "oklch(95.0% 0.013 193.4)"
+        ]
+      },
+      "primary": {
+        "role": "primary",
+        "displayName": "Leaf",
+        "canonical": "#116b4d",
+        "tonalRamp": [
+          "oklch(15.0% 0.013 190.0)",
+          "oklch(26.4% 0.036 190.0)",
+          "oklch(37.9% 0.065 190.0)",
+          "oklch(49.3% 0.091 190.0)",
+          "oklch(60.7% 0.102 190.0)",
+          "oklch(72.1% 0.087 190.0)",
+          "oklch(83.6% 0.051 190.0)",
+          "oklch(95.0% 0.016 190.0)"
+        ]
+      },
+      "primary-foreground": {
+        "role": "neutral",
+        "displayName": "White",
+        "canonical": "#fff",
+        "tonalRamp": [
+          "oklch(15.0% 0.000 30.0)",
+          "oklch(26.4% 0.000 30.0)",
+          "oklch(37.9% 0.000 30.0)",
+          "oklch(49.3% 0.000 30.0)",
+          "oklch(60.7% 0.000 30.0)",
+          "oklch(72.1% 0.000 30.0)",
+          "oklch(83.6% 0.000 30.0)",
+          "oklch(95.0% 0.000 30.0)"
+        ]
+      },
+      "accent": {
+        "role": "secondary",
+        "displayName": "Marigold",
+        "canonical": "#ffca49",
+        "tonalRamp": [
+          "oklch(15.0% 0.018 72.5)",
+          "oklch(26.4% 0.050 72.5)",
+          "oklch(37.9% 0.090 72.5)",
+          "oklch(49.3% 0.125 72.5)",
+          "oklch(60.7% 0.140 72.5)",
+          "oklch(72.1% 0.120 72.5)",
+          "oklch(83.6% 0.070 72.5)",
+          "oklch(95.0% 0.022 72.5)"
+        ]
+      },
+      "accent-foreground": {
+        "role": "neutral",
+        "displayName": "Olive ink",
+        "canonical": "#283a23",
+        "tonalRamp": [
+          "oklch(15.0% 0.004 137.0)",
+          "oklch(26.4% 0.012 137.0)",
+          "oklch(37.9% 0.022 137.0)",
+          "oklch(49.3% 0.031 137.0)",
+          "oklch(60.7% 0.035 137.0)",
+          "oklch(72.1% 0.030 137.0)",
+          "oklch(83.6% 0.017 137.0)",
+          "oklch(95.0% 0.005 137.0)"
+        ]
+      },
+      "background": {
+        "role": "neutral",
+        "displayName": "Paper",
+        "canonical": "#fcfaf2",
+        "tonalRamp": [
+          "oklch(15.0% 0.011 78.0)",
+          "oklch(26.4% 0.031 78.0)",
+          "oklch(37.9% 0.056 78.0)",
+          "oklch(49.3% 0.078 78.0)",
+          "oklch(60.7% 0.088 78.0)",
+          "oklch(72.1% 0.075 78.0)",
+          "oklch(83.6% 0.044 78.0)",
+          "oklch(95.0% 0.014 78.0)"
+        ]
+      },
+      "foreground": {
+        "role": "neutral",
+        "displayName": "Deep green ink",
+        "canonical": "#133f32",
+        "tonalRamp": [
+          "oklch(15.0% 0.010 192.3)",
+          "oklch(26.4% 0.027 192.3)",
+          "oklch(37.9% 0.048 192.3)",
+          "oklch(49.3% 0.067 192.3)",
+          "oklch(60.7% 0.075 192.3)",
+          "oklch(72.1% 0.064 192.3)",
+          "oklch(83.6% 0.038 192.3)",
+          "oklch(95.0% 0.012 192.3)"
+        ]
+      },
+      "card": {
+        "role": "neutral",
+        "displayName": "Ivory",
+        "canonical": "#fffef9",
+        "tonalRamp": [
+          "oklch(15.0% 0.018 80.0)",
+          "oklch(26.4% 0.050 80.0)",
+          "oklch(37.9% 0.090 80.0)",
+          "oklch(49.3% 0.125 80.0)",
+          "oklch(60.7% 0.140 80.0)",
+          "oklch(72.1% 0.120 80.0)",
+          "oklch(83.6% 0.070 80.0)",
+          "oklch(95.0% 0.022 80.0)"
+        ]
+      },
+      "secondary": {
+        "role": "secondary",
+        "displayName": "Pale leaf",
+        "canonical": "#daefde",
+        "tonalRamp": [
+          "oklch(15.0% 0.007 161.4)",
+          "oklch(26.4% 0.020 161.4)",
+          "oklch(37.9% 0.036 161.4)",
+          "oklch(49.3% 0.050 161.4)",
+          "oklch(60.7% 0.055 161.4)",
+          "oklch(72.1% 0.048 161.4)",
+          "oklch(83.6% 0.028 161.4)",
+          "oklch(95.0% 0.009 161.4)"
+        ]
+      },
+      "muted": {
+        "role": "neutral",
+        "displayName": "Mist",
+        "canonical": "#e9f2e6",
+        "tonalRamp": [
+          "oklch(15.0% 0.006 135.0)",
+          "oklch(26.4% 0.016 135.0)",
+          "oklch(37.9% 0.028 135.0)",
+          "oklch(49.3% 0.039 135.0)",
+          "oklch(60.7% 0.044 135.0)",
+          "oklch(72.1% 0.038 135.0)",
+          "oklch(83.6% 0.022 135.0)",
+          "oklch(95.0% 0.007 135.0)"
+        ]
+      },
+      "muted-foreground": {
+        "role": "neutral",
+        "displayName": "Muted ink",
+        "canonical": "#49665b",
+        "tonalRamp": [
+          "oklch(15.0% 0.003 187.2)",
+          "oklch(26.4% 0.008 187.2)",
+          "oklch(37.9% 0.015 187.2)",
+          "oklch(49.3% 0.021 187.2)",
+          "oklch(60.7% 0.023 187.2)",
+          "oklch(72.1% 0.020 187.2)",
+          "oklch(83.6% 0.012 187.2)",
+          "oklch(95.0% 0.004 187.2)"
+        ]
+      },
+      "border": {
+        "role": "neutral",
+        "displayName": "Divider",
+        "canonical": "#cedacf",
+        "tonalRamp": [
+          "oklch(15.0% 0.003 155.0)",
+          "oklch(26.4% 0.007 155.0)",
+          "oklch(37.9% 0.013 155.0)",
+          "oklch(49.3% 0.017 155.0)",
+          "oklch(60.7% 0.020 155.0)",
+          "oklch(72.1% 0.017 155.0)",
+          "oklch(83.6% 0.010 155.0)",
+          "oklch(95.0% 0.003 155.0)"
+        ]
+      },
+      "input": {
+        "role": "neutral",
+        "displayName": "Field edge",
+        "canonical": "#799284",
+        "tonalRamp": [
+          "oklch(15.0% 0.002 176.4)",
+          "oklch(26.4% 0.005 176.4)",
+          "oklch(37.9% 0.009 176.4)",
+          "oklch(49.3% 0.013 176.4)",
+          "oklch(60.7% 0.014 176.4)",
+          "oklch(72.1% 0.012 176.4)",
+          "oklch(83.6% 0.007 176.4)",
+          "oklch(95.0% 0.002 176.4)"
+        ]
+      },
+      "ring": {
+        "role": "neutral",
+        "displayName": "Focus green",
+        "canonical": "#116342",
+        "tonalRamp": [
+          "oklch(15.0% 0.013 185.9)",
+          "oklch(26.4% 0.035 185.9)",
+          "oklch(37.9% 0.064 185.9)",
+          "oklch(49.3% 0.088 185.9)",
+          "oklch(60.7% 0.099 185.9)",
+          "oklch(72.1% 0.085 185.9)",
+          "oklch(83.6% 0.049 185.9)",
+          "oklch(95.0% 0.016 185.9)"
+        ]
+      },
+      "destructive": {
+        "role": "neutral",
+        "displayName": "Error red",
+        "canonical": "#a73024",
+        "tonalRamp": [
+          "oklch(15.0% 0.012 35.5)",
+          "oklch(26.4% 0.032 35.5)",
+          "oklch(37.9% 0.058 35.5)",
+          "oklch(49.3% 0.081 35.5)",
+          "oklch(60.7% 0.090 35.5)",
+          "oklch(72.1% 0.077 35.5)",
+          "oklch(83.6% 0.045 35.5)",
+          "oklch(95.0% 0.014 35.5)"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "greeting": {
+        "displayName": "Greeting",
+        "purpose": "Home welcome"
+      },
+      "display": {
+        "displayName": "Display",
+        "purpose": "Page titles"
+      },
+      "guide-title": {
+        "displayName": "Guide-Title",
+        "purpose": "Guide sections"
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Instructions and descriptions"
+      },
+      "button": {
+        "displayName": "Button",
+        "purpose": "Standard actions"
+      }
+    },
+    "shadows": [
+      {
+        "name": "camera",
+        "value": "0 3px 8px #70480026",
+        "purpose": "Camera link"
+      },
+      {
+        "name": "primary",
+        "value": "inset 0 -2px 0 #063c2a66",
+        "purpose": "Button edge"
+      }
+    ],
+    "motion": [
+      {
+        "name": "ease-arrive",
+        "value": "cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "Section arrivals, active navigation line and game scene zoom"
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "navigation",
+        "value": "1000px"
+      },
+      {
+        "name": "dashboard",
+        "value": "960px"
+      },
+      {
+        "name": "quiz",
+        "value": "860px"
+      },
+      {
+        "name": "panorama",
+        "value": "760px"
+      },
+      {
+        "name": "section-heading",
+        "value": "640px"
+      },
+      {
+        "name": "game-list",
+        "value": "560px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Add photo",
+      "kind": "button",
+      "refersTo": "camera-link",
+      "description": "Start a discovery from the panorama.",
+      "html": "<a href=\"#observe\" class=\"ds-action\"><svg viewBox=\"0 0 24 24\" width=\"22\" height=\"22\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" aria-hidden=\"true\"><path d=\"M2 6h5l2-3h6l2 3h5v15H2z\"/><circle cx=\"12\" cy=\"13\" r=\"4\"/></svg>Add photo</a>",
+      "css": ".ds-action{display:inline-flex;align-items:center;gap:10px;text-decoration:none;padding:16px 26px;background:var(--accent,#ffca49);color:var(--accent-foreground,#283a23);font:900 18px/1.25 Nunito,sans-serif;border-radius:12px;box-shadow:0 3px 8px #70480026}.ds-action:hover{background:#ffda72;translate:0 -2px}.ds-action:focus-visible{outline:3px solid var(--ring,#116342);outline-offset:3px}.ds-action:active{translate:0 1px}"
+    },
+    {
+      "name": "Primary button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Save action.",
+      "html": "<button class=\"ds-action\">Save</button>",
+      "css": ".ds-action{font:800 15px/1.25 Nunito,sans-serif;border:1px solid transparent;cursor:pointer;min-height:48px;padding:8px 20px;border-radius:var(--radius,.55rem);background:var(--primary,#116b4d);color:#fff;box-shadow:inset 0 -2px 0 #063c2a66}.ds-action:hover{background:#0b5b3d}.ds-action:disabled{opacity:.5;pointer-events:none}.ds-action:focus-visible{outline:3px solid var(--ring,#116342);outline-offset:3px}.ds-action:active{translate:0 1px}"
+    },
+    {
+      "name": "Outline button",
+      "kind": "button",
+      "refersTo": "button-outline",
+      "description": "Cancel action.",
+      "html": "<button class=\"ds-action\">Cancel</button>",
+      "css": ".ds-action{font:800 15px/1.25 Nunito,sans-serif;border:1px solid transparent;cursor:pointer;min-height:48px;padding:8px 20px;border-radius:var(--radius,.55rem);color:var(--foreground,#133f32);background:white;border-color:var(--input,#799284)}.ds-action:hover{background:var(--muted,#e9f2e6)}.ds-action:disabled{opacity:.5;pointer-events:none}.ds-action:focus-visible{outline:3px solid var(--ring,#116342);outline-offset:3px}.ds-action:active{translate:0 1px}"
+    },
+    {
+      "name": "Ghost button",
+      "kind": "button",
+      "refersTo": "button-ghost",
+      "description": "Edit action.",
+      "html": "<button class=\"ds-action\">Edit</button>",
+      "css": ".ds-action{font:800 15px/1.25 Nunito,sans-serif;border:1px solid transparent;cursor:pointer;min-height:48px;padding:8px 20px;border-radius:var(--radius,.55rem);color:var(--foreground,#133f32);background:transparent}.ds-action:hover{background:var(--muted,#e9f2e6)}.ds-action:disabled{opacity:.5;pointer-events:none}.ds-action:focus-visible{outline:3px solid var(--ring,#116342);outline-offset:3px}.ds-action:active{translate:0 1px}"
+    },
+    {
+      "name": "Text field",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "Enter a tentative name.",
+      "html": "<input aria-label=\"Name\" class=\"ds-field\" placeholder=\"Name\">",
+      "css": ".ds-field{box-sizing:border-box;width:100%;height:48px;padding:4px 12px;border:1px solid var(--input,#799284);background:white;color:var(--foreground,#133f32);border-radius:var(--radius,.55rem);font:600 1rem/1.5 Nunito,sans-serif}.ds-field:hover,.ds-field:active{cursor:text}.ds-field:focus-visible{outline:3px solid #11634299;border-color:var(--ring,#116342)}.ds-field[aria-invalid=true]{border-color:var(--destructive,#a73024);outline:3px solid #a7302433}.ds-field:disabled{opacity:.5}"
+    },
+    {
+      "name": "Masthead",
+      "kind": "nav",
+      "refersTo": "navigation",
+      "description": "Mark the current page.",
+      "html": "<nav class=\"ds-nav\"><a href=\"#home\" aria-current=\"page\">Home</a><a href=\"#journal\">My journal</a></nav>",
+      "css": ".ds-nav{display:flex;gap:14px;background:var(--forest,#103f32);font:800 1rem Nunito,sans-serif}.ds-nav a{display:flex;align-items:center;min-height:74px;color:var(--background,#fcfaf2);padding:0 9px;text-decoration:none}.ds-nav a:is(:hover,:active,[aria-current]){color:var(--accent,#ffca49)}.ds-nav a[aria-current]{box-shadow:inset 0 -4px currentColor}.ds-nav a:focus-visible{outline:3px solid var(--accent,#ffca49);outline-offset:-3px}"
+    },
+    {
+      "name": "Card",
+      "kind": "card",
+      "refersTo": "card",
+      "description": "Group related details.",
+      "html": "<div class=\"ds-card\"><strong>My journal</strong><span>Your first discovery will appear here when you add a photo.</span></div>",
+      "css": ".ds-card{display:flex;flex-direction:column;gap:24px;padding:24px;background:var(--card,#fffef9);color:var(--foreground,#133f32);font:600 .875rem/1.43 Nunito,sans-serif;border:1px solid var(--border,#cedacf);border-radius:.77rem}"
+    }
+  ],
+  "narrative": {
+    "northStar": "The illustrated nature field guide",
+    "overview": "A river panorama opens the guide. The greeting sits in the clear space beside the red panda, with a single invitation to add a photo or continue a discovery.\n\nLandscape illustrations introduce games. Smaller habitat portraits help students recognize a pack when they return to a quiz. Journal entries give their own photographs room alongside the illustrations.",
+    "keyCharacteristics": [
+      "Forest navigation on warm paper",
+      "Serif headings and rounded labels",
+      "Habitat artwork paired with plain language"
+    ],
+    "rules": [
+      {
+        "name": "The Navigation Rule",
+        "body": "Pair gold text with a line at the edge of the current destination.",
+        "section": "colors"
+      }
+    ],
+    "dos": [
+      "Do preserve the habitat portrait between pack selection and quiz progress.",
+      "Do keep the camera label in sync with the saved draft."
+    ],
+    "donts": [
+      "Don't rely on color alone to indicate the active destination.",
+      "Don't animate reveals or transitions when reduced motion is requested."
+    ]
+  },
+  "designMdFingerprint": {
+    "algorithm": "sha256",
+    "normalization": "lf-v1",
+    "digest": "f6d5a598b6760c623ad9c0e6e60358c965e50345b2ee7fbe8715afa370257085"
+  }
+}

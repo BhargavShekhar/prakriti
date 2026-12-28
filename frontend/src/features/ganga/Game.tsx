@@ -1,3 +1,4 @@
+import { RiMistLine, RiDropLine, RiSeedlingLine, RiCheckLine, RiVolumeUpLine, RiVolumeMuteLine } from "@remixicon/react";
 import { useLayoutEffect, useState } from "react";
 import { activities, animals, campaign, finishProject, missions, newVoyage, type Project, type Sync } from "./campaign";
 import { Guide } from "./Guide";
@@ -10,19 +11,17 @@ import { useRiverSound } from "./sound";
 import "./game.css";
 
 const icons = {
-  river: "M2 6q2.5-3 5 0t5 0 5 0 5 0M2 12q2.5-3 5 0t5 0 5 0 5 0M2 18q2.5-3 5 0t5 0 5 0 5 0",
-  water: "M12 2C9 7 5 10 5 15a7 7 0 0 0 14 0c0-5-4-8-7-13ZM9 15q0 2 2 3",
-  habitat: "M12 22v-8Q1 14 2 5q10 0 10 9m0 3q0-15 10-15 0 10-10 10",
-  check: "m4 12 5 5L20 6",
-  sound: "M3 9H7L13 4V20L7 15H3ZM16 8Q20 12 16 16M19 5Q26 12 19 19",
-  mute: "M3 9H7L13 4V20L7 15H3ZM17 9L23 15M23 9L17 15",
+  river: RiMistLine,
+  water: RiDropLine,
+  habitat: RiSeedlingLine,
+  check: RiCheckLine,
+  sound: RiVolumeUpLine,
+  mute: RiVolumeMuteLine,
 };
 
 function Icon({ name }: { name: keyof typeof icons }) {
-  return <svg aria-hidden width="22" height="22" viewBox="0 0 24 24" fill="none"
-    stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.3">
-    <path d={icons[name]} />
-  </svg>;
+  const Glyph = icons[name];
+  return <Glyph size={22} aria-hidden />;
 }
 
 const launch = { x: 421, y: 1156 };

@@ -2,7 +2,8 @@ import * as T from "three";
 import { type Point, camp, discoveries, stream, onBridge } from "./outing";
 import { bake, group, shapes } from "./models";
 import { shadow, texture } from "./landscape";
-import { fieldTextures, frames, illustrator } from "./storybook";
+import { frames } from "../../components/fieldbook";
+import { fieldTextures, illustrator } from "./storybook";
 import { hearth } from "./atmosphere";
 
 function meadowFloor(rand: () => number) {
@@ -290,17 +291,26 @@ export function createMeadow(canvas: HTMLCanvasElement) {
     dir: Point,
     step: number,
     speed: number,
-    t: number,
+    time: number,
     dt: number,
     night: boolean,
+    reducedMotion: boolean,
     target?: Point,
   ) {
     const [x, z] = pos,
       y = onBridge(x, z) ? 0.25 : 0;
+    // Keep Asha's eyes open and freeze the decorative animations together.
+    const t = reducedMotion ? 1 : time;
     if (!center) center = [x, z];
-    const follow = 1 - Math.exp(-dt * 8);
-    center[0] += (x - center[0]) * follow;
-    center[1] += (z - center[1]) * follow;
+    if (reducedMotion) {
+      // Hold the view during small keyboard movements. Reframe without a pan.
+      if (!speed || Math.abs(x - center[0]) > camera.right * 0.7 ||
+          Math.abs(z - center[1]) > camera.top * 0.65) center = [x, z];
+    } else {
+      const follow = 1 - Math.exp(-dt * 8);
+      center[0] += (x - center[0]) * follow;
+      center[1] += (z - center[1]) * follow;
+    }
     // On short, wide windows the follow camera must stop before the meadow edge.
     const edge = 24 - camera.right;
     const focusX = T.MathUtils.clamp(center[0], -edge, edge);
@@ -308,7 +318,7 @@ export function createMeadow(canvas: HTMLCanvasElement) {
     camera.lookAt(focusX, 0, center[1]);
     player.sprite.position.set(x, y, z);
     playerShadow.position.set(x, y + 0.067, z);
-    player.paint(step, Math.min(1, speed * 0.54), ...dir, t);
+    player.paint(step, reducedMotion ? 0 : Math.min(1, speed * 0.54), ...dir, t);
     waterMap.offset.y = t * 0.23;
     flame(camera, t);
     water.material.color.set(night ? 0x7893b9 : 0xffffff);

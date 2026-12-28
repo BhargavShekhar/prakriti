@@ -1,43 +1,32 @@
-import { useId, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 import {
-  ArrowRight,
-  BookOpen,
-  Check,
-  Flame,
-  Footprints,
-  Volume2,
-  VolumeX,
-  Pause,
-  X,
-  Feather,
-  Leaf,
-  PawPrint,
-  MountainSnow,
-} from "lucide-react";
+  RiArrowRightLine,
+  RiBookOpenLine,
+  RiCheckLine,
+  RiFireLine,
+  RiFootprintLine,
+  RiVolumeUpLine,
+  RiVolumeMuteLine,
+  RiPauseLine,
+  RiCloseLine,
+  RiQuillPenLine,
+  RiLeafLine,
+  RiBearSmileLine,
+  RiLandscapeLine,
+  RiHeartFill,
+  RiQuestionLine,
+} from "@remixicon/react";
 import { discoveries, kinds, kindsSeen } from "./outing";
-import { frames } from "./storybook";
+import { FieldArt } from "../../components/field-art";
 import { fireStop, startTrip, type Trip, type Visit } from "./trip";
 import "./field.css";
 
 type Props = { game: Trip; state: Visit };
 function Sketch({ index }: { index: number }) {
-  const [x, y, w, h, path] = frames[index];
-  const id = useId();
-  return (
-    <svg
-      className="nature-art"
-      viewBox={[x, y, w, h].join(" ")}
-      aria-label={discoveries[index].name}
-      role="img"
-    >
-      <clipPath id={id}>
-        <path d={path} />
-      </clipPath>
-      <image href="/fieldbook.webp" width="1254" height="1254" clipPath={`url(#${id})`} />
-    </svg>
-  );
+  return <FieldArt index={index} label={discoveries[index].name} />;
 }
+
 function Speaker({ asha = false }: { asha?: boolean }) {
   return (
     <svg className="speaker" viewBox="0 0 80 80" aria-hidden="true">
@@ -90,14 +79,22 @@ function Conversation({ game, state }: Props) {
   return (
     <section className="nature-talk" aria-live="polite" aria-label="Field conversation" key={view}>
       <div className="nature-line">
-        {intro || sharing ? <Speaker /> : <Sketch index={ending && fav !== null ? fav : active} />}
-        <div>
-          <small>
-            {ending ? "Asha" : "Meera"} ·{" "}
+        <figure>
+          {intro || sharing ? <Speaker /> : <Sketch index={ending && fav !== null ? fav : active} />}
+          <figcaption>
+            {intro || sharing ? <b>Meera</b> : null}
             {intro ? "Trail buddy" : sharing || ending ? "Evening at camp" : item.kind}
-          </small>
+          </figcaption>
+        </figure>
+        <div>
           <h2>{title}</h2>
-          <p>{line}</p>
+          <p>
+            {intro || sharing ? line : (
+              <>
+                <b>{ending ? "Asha" : "Meera"}</b> “{line}”
+              </>
+            )}
+          </p>
           {answered && (
             <p className="nature-quote">
               <b>Asha</b> “{item.response}”
@@ -108,7 +105,7 @@ function Conversation({ game, state }: Props) {
       <div className="nature-options">
         {intro && (
           <button className="go" onClick={game.walk}>
-            Let’s explore <ArrowRight />
+            Let’s explore <RiArrowRightLine />
           </button>
         )}
         {view === "question" && (
@@ -120,7 +117,7 @@ function Conversation({ game, state }: Props) {
             ))}
             {item.kind !== "Plant" && !book.muted && (
               <button onClick={game.replay} aria-label="Hear call again">
-                <Volume2 />
+                <RiVolumeUpLine />
               </button>
             )}
           </>
@@ -128,16 +125,16 @@ function Conversation({ game, state }: Props) {
         {answered && (
           <>
             <button onClick={() => game.panel("book")}>
-              <BookOpen />
+              <RiBookOpenLine />
               Field guide
             </button>
             {ready && fav === null ? (
               <button className="go" onClick={() => game.go(fireStop)}>
-                Walk to camp <Flame />
+                Walk to camp <RiFireLine />
               </button>
             ) : (
               <button className="go" onClick={game.walk}>
-                Keep exploring <ArrowRight />
+                Keep exploring <RiArrowRightLine />
               </button>
             )}
           </>
@@ -181,12 +178,12 @@ function TripPanel({ game, state }: Props) {
       }}
     >
       <button className="book-close" aria-label="Close" onClick={game.walk}>
-        <X />
+        <RiCloseLine />
       </button>
       {view === "book" ? (
         <>
-          <small>Prakriti · {book.seen.length} of 6 sightings</small>
           <h2>Asha’s field guide</h2>
+          <p>{book.seen.length} of 6 sightings</p>
           <p>
             Choose any entry to walk there. Find one bird, one plant and one mammal to share a favourite at
             camp.
@@ -202,7 +199,7 @@ function TripPanel({ game, state }: Props) {
                   <b>{d.name}</b>
                   {book.seen.includes(i) && <span>{d.fact}</span>}
                 </span>
-                <Footprints />
+                <RiFootprintLine />
               </button>
             ))}
           </div>
@@ -210,7 +207,7 @@ function TripPanel({ game, state }: Props) {
             <p>My favourite was the {discoveries[book.favorite].name.toLowerCase()}.</p>
           )}
           <button className="go" onClick={() => game.go(fireStop)}>
-            <Flame /> Walk to camp
+            <RiFireLine /> Walk to camp
           </button>
         </>
       ) : view === "reset" ? (
@@ -231,8 +228,8 @@ function TripPanel({ game, state }: Props) {
             follows automatically.
           </p>
           <p>
-            Use the field guide (J) to visit any discovery. Press E near one to chat. Your page saves in
-            this browser.
+            Use the field guide (J) to visit any discovery. Press E near one to chat. Your page saves in this
+            browser.
           </p>
           <button className="go" onClick={game.walk}>
             Resume walk
@@ -252,17 +249,17 @@ function TripToolbar({ game, state: { book } }: Props) {
     <div className="walk-toolbar">
       <div className="nature-title">
         <small>
-          <MountainSnow />
+          <RiLandscapeLine />
           Devgarh · Nature walk
         </small>
         <div>
           {kinds.map((kind, i) => {
-            const Icon = [Feather, Leaf, PawPrint][i];
+            const Icon = [RiQuillPenLine, RiLeafLine, RiBearSmileLine][i];
             return (
               <span key={kind} className={found.has(kind) ? "seen" : ""}>
                 <Icon />
                 {kind}
-                {found.has(kind) && <Check />}
+                {found.has(kind) && <RiCheckLine />}
               </span>
             );
           })}
@@ -270,14 +267,14 @@ function TripToolbar({ game, state: { book } }: Props) {
       </div>
       <nav className="nature-tools">
         <button aria-label="Field guide" onClick={() => game.panel("book")}>
-          <BookOpen />
+          <RiBookOpenLine />
           <span>Field guide</span>
         </button>
         <button aria-label={book.muted ? "Enable sound" : "Mute"} onClick={game.toggle}>
-          {book.muted ? <VolumeX /> : <Volume2 />}
+          {book.muted ? <RiVolumeMuteLine /> : <RiVolumeUpLine />}
         </button>
         <button aria-label="Pause" onClick={() => game.panel("pause")}>
-          <Pause />
+          <RiPauseLine />
         </button>
       </nav>
     </div>
@@ -296,22 +293,22 @@ function TripHUD({ game, state }: Props) {
         <div className="nature-hint" role="status">
           {target !== null ? (
             <button onClick={game.walk}>
-              Walking to {label(target)} <X />
+              Walking to {label(target)} <RiCloseLine />
             </button>
           ) : status ? (
             <span>{status}</span>
           ) : ready && book.favorite === null ? (
             <button className="go" onClick={() => game.go(fireStop)}>
-              <Flame />
+              <RiFireLine />
               Share at camp
             </button>
           ) : near >= 0 ? (
             <button onClick={() => game.go(near)}>
-              {label(near)} <ArrowRight />
+              {label(near)} <RiArrowRightLine />
             </button>
           ) : (
             <button onClick={() => game.panel("book")}>
-              <Footprints />
+              <RiFootprintLine />
               {book.favorite !== null
                 ? "Explore freely · Open guide"
                 : book.seen.length
@@ -376,24 +373,32 @@ export function FieldTrip({ user }: { user: string }) {
               className={state?.book.seen.includes(i) ? "recorded" : ""}
               onClick={() => props?.game.go(i)}
             >
-              {i === fireStop ? <Flame /> : state?.book.seen.includes(i) ? <Check /> : <span>✦</span>}
+              {i === fireStop ? (
+                <RiFireLine />
+              ) : state?.book.seen.includes(i) ? (
+                <RiCheckLine />
+              ) : (
+                <RiQuestionLine aria-hidden />
+              )}
             </button>
           </div>
         ))}
         <div data-reaction aria-live="polite">
           {state && ["question", "answer", "goodnight"].includes(state.view) && (
             <span key={state.view}>
-              {state.view === "goodnight"
-                ? "🥰"
-                : state.view === "answer"
-                  ? "✨"
-                  : discoveries[state.active].emoji}
+              {state.view === "goodnight" ? (
+                <RiHeartFill aria-label="Goodnight" />
+              ) : state.view === "answer" ? (
+                <RiBookOpenLine aria-label="Field note" />
+              ) : (
+                <RiQuestionLine aria-label="Question" />
+              )}
             </span>
           )}
         </div>
         {!props && (
           <div className="walk-loading">
-            <MountainSnow size={44} />
+            <RiLandscapeLine size={44} />
             {failed ? (
               <>
                 <p>Unable to open the meadow. This walk needs WebGL 2.</p>

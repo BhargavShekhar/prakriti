@@ -48,16 +48,19 @@ export function useSubmitAnswer(attemptId: string) {
     });
 }
 
-export function useFinishAttempt(attemptId: string) {
+export function useFinishAttempt(attemptId: string, discardDraft: () => void) {
     const qc = useQueryClient();
 
     return useMutation({
         mutationFn: () => quiz.finishAttempt(attemptId),
         // Refetch: the full result (all correct options) only comes once finished
-        onSuccess: () => {
-            qc.invalidateQueries({ queryKey: querykey.attempts.detail(attemptId) });
-            qc.invalidateQueries({ queryKey: querykey.attempts.mine() });
-            qc.invalidateQueries({ queryKey: querykey.leaderboard.all });
+        onSuccess: async () => {
+            discardDraft();
+            await Promise.all([
+                qc.invalidateQueries({ queryKey: querykey.attempts.detail(attemptId) }),
+                qc.invalidateQueries({ queryKey: querykey.attempts.mine() }),
+                qc.invalidateQueries({ queryKey: querykey.leaderboard.all }),
+            ]);
         },
     });
 }

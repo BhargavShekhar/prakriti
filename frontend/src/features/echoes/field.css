@@ -16,7 +16,7 @@
   justify-content: space-between;
 }
 .walk-header h1 {
-  font-size: clamp(23px, 3.7cqw, 34px);
+  font-size: clamp(26px, 4cqw, 40px);
   letter-spacing: -0.035em;
 }
 .walk-header h1 svg {
@@ -46,7 +46,7 @@
   position: relative;
   isolation: isolate;
   height: clamp(315px, calc(100svh - 418px), 510px);
-  border-radius: 24px;
+  border-radius: 14px;
   overflow: hidden;
   background: #456d42;
 }
@@ -197,7 +197,7 @@
   border: 1px solid #ede0bf;
   color: #153c31;
   padding: 24px;
-  border-radius: 24px;
+  border-radius: 14px;
   box-shadow:
     0 14px 46px #19211042,
     0 4px 0 #d7c8a6;
@@ -222,13 +222,31 @@
 .nature-line {
   gap: 22px;
 }
-.nature-line > svg {
+.nature-line figure {
+  flex: none;
+  display: grid;
+  justify-items: center;
+  gap: 5px;
+  max-width: 90px;
+}
+.nature-line figcaption {
+  text-align: center;
+  font-size: 12px;
+  line-height: 1.25;
+  color: #516146;
+}
+.nature-line figcaption b {
+  display: block;
+  color: var(--forest);
+  font-size: 14px;
+}
+.nature-line figure svg {
   width: 85px;
   height: 96px;
   flex: none;
   filter: drop-shadow(0 3px 3px #38270723);
 }
-.nature-line > svg.speaker {
+.nature-line figure svg.speaker {
   width: 72px;
   height: 72px;
 }
@@ -288,6 +306,9 @@
   color: white;
 }
 .nature [data-reaction] span {
+  display: grid;
+  place-items: center;
+  color: var(--primary);
   position: absolute;
   bottom: 0;
   left: -25px;
@@ -390,7 +411,7 @@
   }
   .walk-window {
     height: clamp(224px, calc(100svh - 525px - env(safe-area-inset-bottom)), 420px);
-    border-radius: 18px;
+    border-radius: 12px;
   }
   .walk-toolbar {
     margin: 10px 0;
@@ -416,8 +437,7 @@
   .nature-title {
     padding: 0;
   }
-  .nature-title small,
-  .nature-talk small {
+  .nature-title small {
     font-size: 9px;
   }
   .nature-title span {
@@ -439,12 +459,19 @@
   .nature-talk,
   .nature-panel {
     padding: 14px;
-    border-radius: 18px;
+    border-radius: 12px;
   }
   .nature-options button {
     flex: 1 auto;
     padding: 7px 9px;
     min-height: 40px;
+  }
+  .nature:is([data-view="question"], [data-view="answer"]) .nature-options {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-auto-flow: column;
+    grid-auto-columns: 42px;
+    align-items: stretch;
   }
   .nature-options {
     margin-top: 10px;
@@ -452,8 +479,8 @@
   .nature-line {
     gap: 12px;
   }
-  .nature-line > svg,
-  .nature-line > svg.speaker {
+  .nature-line figure svg,
+  .nature-line figure svg.speaker {
     width: 63px;
     height: 82px;
   }
@@ -471,6 +498,29 @@
     height: 36px;
     left: 37px;
     padding: 0;
+  }
+}
+@media (max-width: 1000px) and (min-height: 541px) {
+  /* Reserve room for the app header, page padding and fixed bottom navigation.
+     Let the meadow give up space when a conversation needs an extra line. */
+  .walk-page {
+    display: flex;
+    flex-direction: column;
+    max-height: calc(100svh - 65px - 16px - 88px - env(safe-area-inset-bottom));
+  }
+  .nature {
+    display: flex;
+    flex-direction: column;
+    /* The full set of campfire choices may exceed even the smallest meadow. */
+    overflow-y: auto;
+    scrollbar-width: thin;
+  }
+  .walk-header,
+  .nature > :not(.walk-window) {
+    flex-shrink: 0;
+  }
+  .walk-window {
+    min-height: 180px;
   }
 }
 @container (max-width: 355px) {

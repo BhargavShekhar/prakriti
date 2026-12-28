@@ -1,11 +1,11 @@
 .gg {
-  color: #153f32;
+  color: var(--foreground);
   font: 600 16px/1.4 Nunito, sans-serif;
   --blue: #10667b;
-  --mint: #dff3dd;
-  --line: #d4e3d9;
+  --mint: var(--secondary);
+  --line: var(--border);
   --muted: #456458;
-  --gold: #ffce51;
+  --gold: var(--accent);
   margin: 0 auto;
   max-width: 1060px;
   container-type: inline-size;
@@ -26,7 +26,7 @@
   font: inherit;
   font-weight: 900;
   padding: 10px 16px;
-  border-radius: 16px;
+  border-radius: 10px;
   border: 1px solid var(--line);
   touch-action: manipulation;
   cursor: pointer;
@@ -42,7 +42,7 @@
   gap: 10px;
 }
 .gg-header, .gg-bar, .gg-task { justify-content: space-between; }
-.gg-header h1 { font-size: clamp(1.5rem, 5cqw, 2.25rem); }
+.gg-header h1 { font-family: var(--display); font-size: clamp(1.7rem, 5cqw, 2.6rem); font-weight: 710; }
 .gg-header h1 svg { color: #128699; width: 1.1em; height: 1.1em; }
 .gg-save { color: var(--muted); font-size: 14px; gap: 4px; }
 .gg-save svg { width: 17px; }
@@ -62,7 +62,7 @@
   isolation: isolate;
   position: relative;
   overflow: hidden;
-  border-radius: 26px;
+  border-radius: 14px;
   background: #4ebbb6 url("./ghats.webp") 43% top / 100% 100% no-repeat;
   height: clamp(340px, 45cqw, min(51vh, 520px));
 }
@@ -73,7 +73,7 @@
   font-weight: 900;
   background: #fffef4;
   padding: 8px 15px;
-  border-radius: 24px;
+  border-radius: 14px;
   box-shadow: 0 3px 10px #173c3520;
   font-variant-numeric: tabular-nums;
 }
@@ -142,7 +142,7 @@
   .gg-bar { font-size: 14px; gap: 6%; margin: 10px 0 13px; }
   .gg-bar i { height: 8px; }
   .gg-bar div div { gap: 3px; }
-  .gg-scene { height: clamp(295px, 42vh, 420px); border-radius: 20px; background-size: auto 100%; }
+  .gg-scene { height: clamp(295px, 42vh, 420px); border-radius: 12px; background-size: auto 100%; }
   .gg-count { top: 10px; right: 10px; font-size: 13px; padding: 6px 10px; }
   .gg-task, .gg-decision { padding: 14px 0; }
   .gg-task, .gg-decision > div { flex-direction: column; align-items: stretch; }
@@ -175,7 +175,7 @@
 .gg-instruction + .gg-scene { animation: gg-arrival .38s ease-out; }
 .gg .gg-next, .gg .gg-last { margin: 12px 0; color: var(--blue); font-size: 15px; }
 .gg-voyage {
-  isolation: isolate; position: relative; overflow: hidden; border-radius: 26px;
+  isolation: isolate; position: relative; overflow: hidden; border-radius: 14px;
   background: #057b78; height: clamp(300px, 100svh - 392px, 610px);
 }
 .gg-view { position: absolute; inset: 0; touch-action: none; cursor: crosshair; }
@@ -242,7 +242,7 @@
   border: 5px dashed #90612b; color: #4c300e; background: #ffe6a1; font-size: 20px;
   animation: gg-float 2.1s ease-in-out infinite alternate;
 }
-.gg-brief { background: #fffef4; text-align: center; border-radius: 20px; padding: 18px; width: min(94%,420px); }
+.gg-brief { background: #fffef4; text-align: center; border-radius: 12px; padding: 18px; width: min(94%,420px); }
 .gg-brief .gg-tools { justify-content: center; margin-top: 12px; }
 .gg-sort { width: clamp(90px, 14cqw, 140px); aspect-ratio: 1; top: 59%; animation: gg-arrival .35s ease-out; }
 .gg-sort strong { position: absolute; left: 50%; translate: -50% 6px; padding: 5px 12px; background: #fffef4; border-radius: 14px; white-space: nowrap; }
@@ -254,7 +254,7 @@
 }
 .gg button.gg-buoy[data-lit="true"] { background: #ffef74; color: #30301b; scale: 1.15; box-shadow: 0 0 30px 12px #fffebe; }
 .gg-pipes, .gg-grid {
-  top: 61%; padding: 7px; gap: 4px; border-radius: 16px; background: #094955e8; display: grid;
+  top: 61%; padding: 7px; gap: 4px; border-radius: 10px; background: #094955e8; display: grid;
   grid-template-columns: repeat(3, 1fr); width: clamp(172px, 26cqw, 226px);
 }
 .gg-pipes::before, .gg-pipes::after {
@@ -272,11 +272,16 @@
 .gg-pipes [data-wet="true"] svg { stroke: #007bb4; }
 .gg-pipes [data-wet="true"] { background: white; }
 .gg-samples { grid-template-columns: repeat(4, 1fr); width: clamp(206px, 30cqw, 250px); }
-.gg-grid button:disabled { cursor: default; }
-.gg-samples button:disabled { background: #ffdb63; }
+.gg-grid button[aria-disabled="true"] { cursor: default; }
+.gg-samples button[aria-disabled="true"] { background: #ffdb63; }
+.gg-grid button:focus-visible, .gg-pipes button:focus-visible, .gg button.gg-buoy:focus-visible {
+  outline: 3px solid #fff;
+  box-shadow: 0 0 0 6px #153f32;
+  z-index: 1;
+}
 .gg-route { grid-template-columns: repeat(5, 1fr); width: min(91%, 358px); }
 .gg-route button[data-trail="true"] { background: #5cc4c8; }
-.gg-route button:enabled { background: #fff5bf; }
+.gg-route button[aria-disabled="false"] { background: #fff5bf; }
 .gg-route .gg-sprite { width: 90%; height: 90%; }
 
 @keyframes gg-arrival { from { opacity: .55; transform: translateY(8px); } }
@@ -285,7 +290,7 @@
 @keyframes gg-row { 50% { transform: scaleY(-.82); } }
 @keyframes gg-current { from { transform: translate(-18%, -4%) rotate(-8deg); } to { transform: translate(18%, 5%) rotate(8deg); } }
 @container (max-width: 620px) {
-  .gg-voyage { height: clamp(260px, 100svh - 410px, 470px); border-radius: 20px; }
+  .gg-voyage { height: clamp(260px, 100svh - 410px, 470px); border-radius: 12px; }
   .gg-ports { gap: 5px; padding: 7px; }
   .gg-ports button { padding: 9px; font-size: 14px; }
   .gg-ports small { font-size: 12px; }
@@ -349,7 +354,7 @@
 .gg-toolbar button { background: transparent; border-color: transparent; border-radius: 14px; }
 .gg-toolbar button[aria-pressed="true"] { box-shadow: inset 0 -3px 0 #e2a425; }
 .gg-toolbar button img { flex: none; width: 26px; height: 30px; }
-.gg-toolbar button:disabled { opacity: .68; cursor: default; }
+.gg-toolbar button:is(:disabled, [aria-disabled="true"]) { opacity: .68; cursor: default; }
 .gg-toolbar button:focus-visible { outline-offset: -2px; }
 .gg[data-playing=true] .gg-scene { margin-top: 12px; }
 .gg-guide {
@@ -359,8 +364,8 @@
   width: min(440px, 92vw);
   padding: 24px;
   border: 0;
-  border-radius: 22px;
-  color: #153f32;
+  border-radius: 14px;
+  color: var(--foreground);
   background: #fffef7;
   overflow: auto;
   overscroll-behavior: contain;

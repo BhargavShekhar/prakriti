@@ -1,0 +1,69 @@
+.ranks {
+  margin-inline: auto;
+  max-width: 790px;
+}
+.ranks header {
+  background: var(--forest);
+  color: var(--card);
+  border-radius: 14px;
+  padding: clamp(22px, 4vw, 46px);
+  margin-block: 10px 20px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  justify-content: space-between;
+}
+.rank-packs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 24px;
+  border-bottom: 1px solid var(--border);
+}
+.rank-packs button {
+  min-height: 50px;
+  padding-inline: 6px;
+  font-weight: 800;
+  color: var(--muted-foreground);
+  border-bottom: 3px solid transparent;
+}
+.rank-packs button[aria-pressed="true"] {
+  color: var(--primary);
+  border-color: currentColor;
+}
+.rank-packs button:hover {
+  background: var(--muted);
+}
+.standing {
+  display: grid;
+  align-items: center;
+  grid-template-columns: minmax(60px, auto) minmax(0, 1fr) auto;
+  gap: 16px;
+  font-variant-numeric: tabular-nums;
+  padding: 20px;
+  border-bottom: 1px solid var(--border);
+}
+.standing[aria-current="true"] {
+  background: var(--secondary);
+  font-weight: 900;
+}
+.place {
+  display: flex;
+  justify-content: end;
+  align-items: center;
+  gap: 10px;
+  font-weight: 900;
+}
+@media (max-width: 480px) {
+  .standing {
+    padding: 16px 8px;
+  }
+  .ranks header {
+    padding: 18px;
+  }
+  .ranks h1 {
+    font-size: clamp(1.7rem, 8vw, 2.2rem);
+  }
+  .ranks header svg {
+    width: 42px;
+  }
+}

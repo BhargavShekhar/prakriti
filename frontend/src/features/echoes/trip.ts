@@ -25,6 +25,7 @@ type Scene =
   | "reset";
 export const fireStop = discoveries.length;
 export function startTrip(canvas: HTMLCanvasElement, user: string, render: () => void) {
+  const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
   const world = createMeadow(canvas),
     audio = soundscape();
   const key = "prakriti:outing:v1:" + user;
@@ -187,6 +188,18 @@ export function startTrip(canvas: HTMLCanvasElement, user: string, render: () =>
   const down = (a: string, b: string) => Number(keys.has(a) || keys.has(b));
   let priorNear = -1;
   function advance(dt: number) {
+    // Keep the same valid destinations, including when the preference changes mid-walk.
+    if (reducedMotion.matches && path.length) {
+      book.pos = path[path.length - 1];
+      path = [];
+      speed = 0;
+      if (target !== null) visit(target);
+      else {
+        save();
+        render();
+      }
+      return;
+    }
     const dx = down("ArrowRight", "KeyD") - down("ArrowLeft", "KeyA");
     const dz = down("ArrowDown", "KeyS") - down("ArrowUp", "KeyW");
     const dest = path[0];
@@ -256,7 +269,7 @@ export function startTrip(canvas: HTMLCanvasElement, user: string, render: () =>
       labels,
       hero,
       camp: fire,
-    } = world.draw(book.pos, heading, step, speed, time, dt, focus, path.at(-1));
+    } = world.draw(book.pos, heading, step, speed, time, dt, focus, reducedMotion.matches, path.at(-1));
     // Keep buttons inside the viewport and away from Asha when she stands beside a subject.
     const width = canvas.clientWidth,
       height = canvas.clientHeight;

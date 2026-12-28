@@ -12,11 +12,15 @@ export function useStartAttempt() {
     return useMutation({
         mutationFn: async ({packSlug, shareLocation}: {packSlug: string; shareLocation: boolean}) => {
             const loc = shareLocation ? await getPreciseLocation(6000) : null;
-            return startAttempt(packSlug, loc);
+            const { attemptId } = await startAttempt(packSlug, loc);
+            return { attemptId, locationIncluded: loc !== null };
         },
-        onSuccess: ({ attemptId }) => {
+        onSuccess: ({ attemptId, locationIncluded }, { shareLocation }) => {
             qc.invalidateQueries({ queryKey: querykey.attempts.mine() });
-            navigate(`/quiz/${attemptId}`);
+            // Only the outcome travels with the page, never GPS values.
+            navigate(`/quiz/${attemptId}`, {
+                state: { locationStatus: locationIncluded ? "sent" : shareLocation ? "unavailable" : "off" },
+            });
         },
     });
 }

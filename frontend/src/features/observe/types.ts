@@ -2,6 +2,7 @@ export type PhotoType = "WHOLE" | "CLOSE_UP" | "HABITAT";
 
 export interface Observation {
     id: string;
+    category?: string | null;
     photoType: PhotoType;
     nameGuess: string | null;
     spot: string | null;

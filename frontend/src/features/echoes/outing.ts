@@ -6,7 +6,6 @@ type Discovery = {
   name: string;
   kind: (typeof kinds)[number];
   point: Point;
-  emoji: string;
   ask: string;
   replies: [string, string];
   answer: number;
@@ -18,7 +17,6 @@ export const discoveries: Discovery[] = [
     name: "Red-billed blue magpie",
     kind: "Bird",
     point: [-5, 2],
-    emoji: "🤩",
     ask: "There! On that branch. Which detail would help our friends spot this magpie again?",
     replies: ["That long blue tail", "Those short brown wings"],
     answer: 0,
@@ -29,7 +27,6 @@ export const discoveries: Discovery[] = [
     name: "Fern",
     kind: "Plant",
     point: [0, -2],
-    emoji: "🌿",
     ask: "Look inside the green curl. What do you think it will open into?",
     replies: ["A flower", "A new frond"],
     answer: 1,
@@ -40,7 +37,6 @@ export const discoveries: Discovery[] = [
     name: "Himalayan goral",
     kind: "Mammal",
     point: [-10, -5],
-    emoji: "😮",
     ask: "A goral is standing by the rocks. How can we watch without disturbing it?",
     replies: ["Sit quietly here", "Go closer for a selfie"],
     answer: 0,
@@ -51,7 +47,6 @@ export const discoveries: Discovery[] = [
     name: "Common kingfisher",
     kind: "Bird",
     point: [5, -3],
-    emoji: "😍",
     ask: "It keeps looking down from its perch. Where would you watch for its next move?",
     replies: ["The treetops", "The water below"],
     answer: 1,
@@ -62,7 +57,6 @@ export const discoveries: Discovery[] = [
     name: "Rhododendron",
     kind: "Plant",
     point: [10, 4],
-    emoji: "😊",
     ask: "That splash of red looks like one big bloom. Look closer. What do you see?",
     replies: ["A cluster of little flowers", "One giant petal"],
     answer: 0,
@@ -73,7 +67,6 @@ export const discoveries: Discovery[] = [
     name: "Himalayan marmot",
     kind: "Mammal",
     point: [-6, 8],
-    emoji: "😲",
     ask: "Did you catch that whistle? Watch the marmot’s paws. Which pair is off the ground?",
     replies: ["The back pair", "The front pair"],
     answer: 1,

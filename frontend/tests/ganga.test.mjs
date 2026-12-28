@@ -1,7 +1,16 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { activities, campaign, finishProject, missions, newVoyage, restore, dropSite, drift, driftBase } from "../src/features/ganga/campaign.ts";
-import { channel, flow, pipeBoard, stepsBetween, turn } from "../src/features/ganga/puzzles.ts";
+import { channel, flow, pipeBoard, signalCue, stepsBetween, turn } from "../src/features/ganga/puzzles.ts";
+
+test("each buoy cue identifies the current signal even when a number repeats", () => {
+  const sequence = [3, 3, 0];
+  assert.deepEqual(sequence.map((_, i) => signalCue(sequence, i)), [
+    "Signal 1 of 3. Buoy 4.",
+    "Signal 2 of 3. Buoy 4.",
+    "Signal 3 of 3. Buoy 1.",
+  ]);
+});
 
 test("legacy saves keep project choices and in-progress or cleared tasks", () => {
   assert.deepEqual(restore({ projects: [], collected: [] }), newVoyage());

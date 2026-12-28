@@ -1,14 +1,16 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
-import { Camera, ImagePlus, MapPin, Check } from "lucide-react";
+import { RiCameraLine, RiImageAddLine, RiMapPin2Line, RiCheckLine } from "@remixicon/react";
+import { FieldArt } from "../../../components/field-art";
+import "./observe.css";
 import { Celebration } from "../../../components/brand";
 import { Button, buttonVariants } from "../../../components/ui/button";
 import { Input } from "../../../components/ui/input";
-import { getPreciseLocation } from "../../../lib/geo";
+import { getPreciseLocation, observationElevation } from "../../../lib/geo";
 import { usePacks } from "../../packs/hooks/use-packs";
 import { useDiscovery } from "../hooks/use-discovery";
+import { categories, journalLink } from "../journal";
 
-const categories = { PLANT: "Plant", BIRD: "Bird", ANIMAL: "Animal", FUNGI: "Fungi", OTHER: "Other" };
 const views = { WHOLE: "Whole", CLOSE_UP: "Close-up", HABITAT: "Habitat" };
 const spots: Record<string, string[]> = {
   varanasi: ["Ghat steps", "River edge", "Garden"],
@@ -30,7 +32,7 @@ function Choices<T extends string>({
   return (
     <fieldset>
       <legend className="mb-2 font-extrabold">{label}</legend>
-      <div className="flex flex-wrap gap-2">
+      <div className="flex flex-wrap gap-2 max-sm:[&_button]:grow">
         {(Object.keys(choices) as T[]).map((key) => (
           <Button
             type="button"
@@ -40,7 +42,7 @@ function Choices<T extends string>({
             aria-pressed={key === value}
             onClick={() => change(key)}
           >
-            {key === value && <Check />}
+            {key === value && <RiCheckLine />}
             {choices[key]}
           </Button>
         ))}
@@ -51,14 +53,19 @@ function Choices<T extends string>({
 
 export function ObservePage() {
   const packs = usePacks();
-  const { draft, update, create, reset } = useDiscovery();
-  const { photo, pack, category, photoType, nameGuess, spot, elevation, waterLevel, wonder, loc } = draft;
+  const { draft, update, create, reset, replacePhoto, rememberCategory } = useDiscovery();
+  const { photo, pack, category, photoType, nameGuess, spot, manualElevation, waterLevel, wonder, loc } =
+    draft;
+  const elevation = observationElevation(pack, manualElevation, loc);
+  const automaticElevation = manualElevation === null && elevation !== "";
   const available = packs.data?.some((p) => p.slug === pack);
   const step = draft.step === 2 && !available ? 1 : draft.step;
   const [locating, locatingNow] = useState(false);
   const [message, setMessage] = useState("");
   const heading = useRef<HTMLHeadingElement>(null);
-  const [saved, setSaved] = useState(false);
+  const [saved, setSaved] = useState<string | null>(null);
+  const [replacement, setReplacement] = useState<File | null>(null);
+  const photoDialog = useRef<HTMLDialogElement>(null);
   const preview = useCallback(
     (node: HTMLImageElement | null) => {
       if (!node || !photo) return;
@@ -91,13 +98,7 @@ export function ObservePage() {
       setMessage("We couldn’t get a close reading. Try outside or send without a location.");
       return;
     }
-    update({
-      loc: found,
-      elevation:
-        pack === "mountain" && !elevation && found.altitude !== null
-          ? String(Math.max(0, Math.round(found.altitude)))
-          : elevation,
-    });
+    update({ loc: found });
   }
 
   function choose(file?: File) {
@@ -107,7 +108,12 @@ export function ObservePage() {
       return;
     }
     setMessage("");
-    update({ photo: file, loc: null });
+    if (photo && (pack || category || nameGuess || wonder || photoType !== "WHOLE")) {
+      setReplacement(file);
+      photoDialog.current?.showModal();
+    } else {
+      replacePhoto(file, false);
+    }
   }
 
   const canProceed = step === 0 ? !!photo : !!category && available;
@@ -119,10 +125,10 @@ export function ObservePage() {
           Discovery saved!
         </h1>
         <p>You’ve added a new page to your nature journal.</p>
-        <Link className={buttonVariants()} to="/journal">
-          See my journal
+        <Link className={buttonVariants()} to={journalLink(saved)}>
+          See my discovery
         </Link>
-        <Button variant="outline" onClick={() => setSaved(false)}>
+        <Button variant="outline" onClick={() => setSaved(null)}>
           Add another
         </Button>
       </section>
@@ -140,7 +146,7 @@ export function ObservePage() {
 
   return (
     <form
-      className="mx-auto grid max-w-2xl gap-5"
+      className="discovery"
       onSubmit={(e) => {
         e.preventDefault();
         if (!canProceed || locating || create.isPending) return;
@@ -165,69 +171,64 @@ export function ObservePage() {
             accuracy: loc ? Math.round(loc.accuracy) : null,
           },
           {
-            onSuccess: () => {
+            onSuccess: (entry) => {
+              rememberCategory(entry.id, category);
               reset();
-              setSaved(true);
+              setSaved(entry.id);
             },
           },
         );
       }}
     >
-      <div className="flex items-center justify-between gap-2">
-        <h1 ref={heading} tabIndex={-1} className="outline-none">
-          New discovery
-        </h1>
-        {photo && (
-          <Button
-            type="button"
-            size="sm"
-            variant="ghost"
-            disabled={create.isPending || locating}
-            onClick={() => {
-              if (window.confirm("Discard your photo and notes?")) {
-                reset();
-                setMessage("");
-              }
-            }}
-          >
-            Discard
-          </Button>
-        )}
-      </div>
-      <ol className="grid grid-cols-3 gap-2">
-        {steps.map((label, i) => (
-          <li
-            key={label}
-            aria-current={i === step ? "step" : undefined}
-            className={i <= step ? "font-extrabold text-primary" : "text-muted-foreground"}
-          >
-            {i + 1}. {label}
-            <div className="mt-2 overflow-hidden rounded-full bg-muted">
-              <div
-                className="h-2 origin-left rounded-full bg-primary transition-transform duration-300"
-                style={{ transform: i <= step ? "scaleX(1)" : "scaleX(0)" }}
-              />
-            </div>
-          </li>
-        ))}
-      </ol>
-      <fieldset
-        disabled={create.isPending}
-        key={step}
-        className="reveal grid min-w-0 gap-5 rounded-3xl bg-card p-5 sm:p-7"
-      >
+      <header className="discovery-steps">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h1 ref={heading} tabIndex={-1} className="outline-none">
+            New discovery
+          </h1>
+          {photo && (
+            <Button
+              type="button"
+              size="sm"
+              variant="ghost"
+              disabled={create.isPending || locating}
+              onClick={() => {
+                if (window.confirm("Discard your photo and notes?")) {
+                  reset();
+                  setMessage("");
+                }
+              }}
+            >
+              Discard
+            </Button>
+          )}
+        </div>
+        <ol>
+          {steps.map((label, i) => (
+            <li
+              key={label}
+              aria-current={i === step ? "step" : undefined}
+              className={i < step ? "completed" : undefined}
+            >
+              <span>{i < step ? <RiCheckLine aria-label="Completed" size={18} /> : i + 1}</span>
+              {label}
+            </li>
+          ))}
+        </ol>
+        <FieldArt index={1} />
+      </header>
+      <fieldset disabled={create.isPending} key={step} className="reveal grid min-w-0 gap-5">
         {step === 0 ? (
           <>
-            <h2>What did you spot?</h2>
+            <h2 className="guide-title">What did you spot?</h2>
             <p className="text-muted-foreground">
               Photograph nature only. Keep faces, homes and name tags out of the picture.
             </p>
-            <label className="relative grid min-h-52 cursor-pointer place-items-center rounded-2xl border-2 border-dashed border-primary/40 bg-secondary/60 p-4 text-center font-extrabold focus-within:ring-3">
+            <label className="photo-picker">
               {photo ? (
                 <img className="max-h-64 rounded-xl" ref={preview} alt="Your discovery" />
               ) : (
                 <span>
-                  <ImagePlus className="mx-auto mb-3 text-primary" size={54} />
+                  <RiImageAddLine className="mx-auto mb-3 text-primary" size={54} />
                   Choose a photo
                 </span>
               )}
@@ -236,32 +237,77 @@ export function ObservePage() {
                 className="absolute inset-0 w-full cursor-pointer opacity-0"
                 type="file"
                 accept="image/*"
-                onChange={(e) => choose(e.target.files?.[0])}
+                onChange={(e) => {
+                  choose(e.target.files?.[0]);
+                  e.target.value = "";
+                }}
               />
             </label>
-            <label className="relative flex min-h-12 cursor-pointer items-center justify-center gap-2 rounded-xl border font-bold focus-within:ring-3 md:hidden">
-              <Camera />
+            <label className="relative flex min-h-12 cursor-pointer items-center justify-center gap-2 rounded-lg border border-input font-bold focus-within:ring-3 md:hidden">
+              <RiCameraLine />
               Take a photo
               <input
                 type="file"
                 accept="image/*"
                 capture="environment"
                 className="absolute inset-0 w-full opacity-0"
-                onChange={(e) => choose(e.target.files?.[0])}
+                onChange={(e) => {
+                  choose(e.target.files?.[0]);
+                  e.target.value = "";
+                }}
               />
             </label>
+            <dialog
+              ref={photoDialog}
+              aria-labelledby="replace-heading"
+              onClose={() => setReplacement(null)}
+              className="m-auto w-[min(92vw,26rem)] rounded-xl bg-card p-6 text-foreground backdrop:bg-black/40"
+            >
+              <h2 id="replace-heading">Is this the same discovery?</h2>
+              <p className="my-4">
+                You can keep your details or start fresh. Changing the photo removes its GPS location.
+              </p>
+              <div className="grid gap-2">
+                <Button
+                  type="button"
+                  onClick={() => {
+                    if (replacement) replacePhoto(replacement, true);
+                    photoDialog.current?.close();
+                  }}
+                >
+                  Keep my details
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => {
+                    if (replacement) replacePhoto(replacement, false);
+                    photoDialog.current?.close();
+                  }}
+                >
+                  Start fresh with this photo
+                </Button>
+                <Button type="button" variant="ghost" onClick={() => photoDialog.current?.close()}>
+                  Cancel
+                </Button>
+              </div>
+            </dialog>
           </>
         ) : (
           <>
             <div className="flex items-center gap-4">
               <img
-                className="size-20 rounded-2xl bg-muted object-contain"
+                className="size-20 shrink-0 rounded-lg bg-muted sm:size-32 object-contain"
                 ref={preview}
                 alt="Your discovery"
               />
               <div>
                 <h2>
-                  {step === 1 ? "Tell us about your find" : nameGuess || (category && categories[category])}
+                  {step === 1
+                    ? "Tell us about your find"
+                    : nameGuess.trim()
+                      ? "My guess · " + nameGuess.trim()
+                      : "Name unknown"}
                 </h2>
                 {step === 2 && (
                   <p>
@@ -278,7 +324,8 @@ export function ObservePage() {
                   choices={Object.fromEntries(packs.data.map((p) => [p.slug, p.name]))}
                   value={pack}
                   change={(slug) => {
-                    if (slug !== pack) update({ pack: slug, spot: "", waterLevel: "", elevation: "" });
+                    if (slug !== pack)
+                      update({ pack: slug, spot: "", waterLevel: "", manualElevation: null });
                   }}
                 />
                 <Choices
@@ -308,7 +355,7 @@ export function ObservePage() {
                 <label className="grid gap-2">
                   What did you notice or wonder? (optional)
                   <textarea
-                    className="min-h-24 rounded-xl border border-input bg-white p-3"
+                    className="min-h-24 rounded-lg border border-input bg-white p-3 placeholder:text-muted-foreground"
                     placeholder="It was waiting on a branch…"
                     value={wonder}
                     maxLength={500}
@@ -333,7 +380,7 @@ export function ObservePage() {
                             min="0"
                             max="9000"
                             value={elevation}
-                            onChange={(e) => update({ elevation: e.target.value })}
+                            onChange={(e) => update({ manualElevation: e.target.value })}
                           />
                         </label>
                       )}
@@ -350,19 +397,36 @@ export function ObservePage() {
                     </div>
                   </details>
                 )}
-                <div className="grid gap-3 rounded-2xl bg-secondary p-4">
+                <div className="grid gap-3 rounded-lg bg-muted p-4">
                   <strong>Location (optional)</strong>
                   <p>
                     Only add this at the spot with permission. Researchers get your precise location. Others
                     may see the wider area on the map.
                   </p>
+                  <p role="status" className="empty:sr-only" aria-atomic="true">
+                    {loc &&
+                      (automaticElevation
+                        ? "Location added. Removing it will also clear the automatic elevation."
+                        : "Location added.")}
+                  </p>
                   {loc ? (
-                    <Button type="button" variant="outline" onClick={() => update({ loc: null })}>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={() => {
+                        update({ loc: null });
+                        setMessage(
+                          automaticElevation
+                            ? "Location and automatic elevation removed."
+                            : "Location removed.",
+                        );
+                      }}
+                    >
                       Remove location (±{Math.round(loc.accuracy)} m)
                     </Button>
                   ) : (
                     <Button type="button" variant="outline" disabled={locating} onClick={locate}>
-                      <MapPin />
+                      <RiMapPin2Line />
                       {locating ? "Finding you…" : "Add my location"}
                     </Button>
                   )}

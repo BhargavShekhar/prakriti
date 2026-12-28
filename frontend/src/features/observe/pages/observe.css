@@ -1,0 +1,116 @@
+.discovery {
+  display: grid;
+  margin: auto;
+  max-width: 980px;
+  grid-template-columns: 30% minmax(0, 1fr);
+  gap: clamp(36px, 6vw, 92px);
+}
+.discovery-steps h1 {
+  font-size: clamp(2.25rem, 3.4vw, 2.9rem);
+}
+.discovery-steps button {
+  color: var(--destructive);
+}
+.discovery-steps ol {
+  display: grid;
+  gap: 16px;
+  margin-block: 32px;
+}
+.discovery-steps li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-weight: 800;
+  color: var(--muted-foreground);
+}
+.discovery-steps li span {
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  width: 34px;
+  height: 34px;
+  border: 1px solid var(--input);
+}
+.discovery-steps li[aria-current] {
+  color: var(--primary);
+  font-weight: 900;
+}
+.discovery-steps li[aria-current] span {
+  color: white;
+  background: var(--primary);
+  border-color: var(--primary);
+}
+.discovery-steps .completed span {
+  background: var(--secondary);
+  border-color: var(--secondary);
+}
+.discovery-steps .nature-art {
+  width: 124px;
+}
+.discovery > fieldset {
+  align-content: start;
+  border-left: 1px solid var(--border);
+  padding-left: clamp(26px, 4vw, 58px);
+}
+.discovery label {
+  font-weight: 800;
+}
+.discovery input,
+.discovery textarea {
+  font-weight: 600;
+}
+.photo-picker {
+  display: grid;
+  place-items: center;
+  align-content: center;
+  cursor: pointer;
+  position: relative;
+  min-height: clamp(220px, 34vh, 360px);
+  padding: 20px;
+  border: 2px dashed var(--input);
+  border-radius: 14px;
+  background: var(--muted);
+  color: var(--primary);
+  font-size: 1.1rem;
+}
+.photo-picker:hover {
+  background: var(--secondary);
+}
+.discovery label:focus-within:has(input[type="file"]) {
+  outline: 3px solid var(--ring);
+  outline-offset: 3px;
+}
+@media (max-width: 800px) {
+  .discovery {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 24px;
+    max-width: 580px;
+  }
+  .discovery-steps ol {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    margin-block: 20px 0;
+    gap: 6px;
+  }
+  .discovery-steps li {
+    font-size: 0.9rem;
+    gap: 6px;
+  }
+  .discovery-steps li span {
+    width: 26px;
+    height: 26px;
+  }
+  .discovery-steps .nature-art {
+    display: none;
+  }
+  .discovery > fieldset {
+    padding: 20px 0 0;
+    border: none;
+    border-top: 1px solid var(--border);
+    gap: 16px;
+  }
+  .photo-picker {
+    min-height: 190px;
+  }
+}

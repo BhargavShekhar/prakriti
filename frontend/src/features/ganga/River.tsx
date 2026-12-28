@@ -1,3 +1,4 @@
+import { RiMap2Line, RiCheckLine, RiArrowRightLine } from "@remixicon/react";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { activities, drift, driftBase, missions, type Progress, type campaign } from "./campaign";
 import type { Play } from "./sound";
@@ -193,7 +194,7 @@ export function River({ start, progress, game, paused, play, changeLitter, enter
             data-near={dock === i} data-done={progress.projects[i] !== "open"}
             style={{ left: m.x, top: m.y }}
             onClick={() => dock === i && progress.projects[i] === "open" ? enter(i, { ...position.current }) : sail(i)}>
-            <span>{m.name}</span><b>{progress.projects[i] === "open" ? i + 1 : "✓"}</b>
+            <span>{m.name}</span><b>{progress.projects[i] === "open" ? i + 1 : <RiCheckLine size={20} aria-label="Completed" />}</b>
           </button>)}
           {drift.map(([x, y], i) => !progress.collected.includes(driftBase + i) &&
             <div key={i} className="gg-debris" style={{ left: x, top: y }}><Sprite index={i % 5} /></div>)}
@@ -201,9 +202,7 @@ export function River({ start, progress, game, paused, play, changeLitter, enter
         </div>
       </div>
       <button className="gg-chart" aria-expanded={showMap} onClick={() => setShowMap(!showMap)}>
-        <svg width="19" height="19" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24" aria-hidden>
-          <path d="M2 5 9 2 15 5 22 2V19L15 22 9 19 2 22ZM9 2V19M15 5V22"/>
-        </svg>{showMap ? "Close" : "Set course"}
+        <RiMap2Line size={19} aria-hidden />{showMap ? "Close" : "Set course"}
       </button>
       <div className="gg-count" aria-live="polite">{afloat ? afloat + " afloat" : "River clear"}</div>
       {showMap && <div className="gg-ports">
@@ -224,7 +223,7 @@ export function River({ start, progress, game, paused, play, changeLitter, enter
       </div>
       {dock !== null && course === null && !showMap && progress.projects[dock] === "open" &&
         <button className="gg-primary" onClick={() => enter(dock, { ...position.current })}>
-          {game.stops[dock].fraction > 0 ? "Continue" : "Start tasks"} →
+          {game.stops[dock].fraction > 0 ? "Continue" : "Start tasks"} <RiArrowRightLine size={17} aria-hidden />
         </button>}
     </div>
   </>;

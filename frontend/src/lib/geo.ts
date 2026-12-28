@@ -7,6 +7,15 @@ export interface PreciseLocation {
 
 const GOOD_ENOUGH_M = 30;
 
+// Never copy a sensor reading into the student's notes. Removing the fix or
+// replacing the photo must also remove the suggestion from the payload.
+export function observationElevation(pack: string, manual: string | null, loc: PreciseLocation | null) {
+    if (pack !== "mountain") return "";
+    if (manual !== null) return manual;
+    if (loc?.altitude == null || !Number.isFinite(loc.altitude) || loc.altitude > 9000) return "";
+    return String(Math.max(0, Math.round(loc.altitude)));
+}
+
 // Waits for a GPS-quality fix, otherwise returns the best one seen before the timeout
 export function getPreciseLocation(timeoutMs = 15000): Promise<PreciseLocation | null> {
     return new Promise((resolve) => {
@@ -26,20 +35,27 @@ export function getPreciseLocation(timeoutMs = 15000): Promise<PreciseLocation |
 
         const timer = setTimeout(finish, timeoutMs);
 
-        watchId = navigator.geolocation.watchPosition(
-            (pos) => {
-                const fix: PreciseLocation = {
-                    lat: pos.coords.latitude,
-                    lng: pos.coords.longitude,
-                    accuracy: pos.coords.accuracy,
-                    altitude: pos.coords.altitude,
-                };
+        try {
+            watchId = navigator.geolocation.watchPosition(
+                ({ coords }) => {
+                    const { latitude: lat, longitude: lng, accuracy, altitude } = coords;
+                    if (![lat, lng, accuracy].every(Number.isFinite) ||
+                        Math.abs(lat) > 90 || Math.abs(lng) > 180 || accuracy < 0) return;
 
-                if (!best || fix.accuracy < best.accuracy) best = fix;
-                if (fix.accuracy <= GOOD_ENOUGH_M) finish();
-            },
-            () => finish(), // denied or unavailable
-            { enableHighAccuracy: true, timeout: timeoutMs, maximumAge: 0 }
-        );
+                    if (!best || accuracy < best.accuracy) {
+                        best = { lat, lng, accuracy, altitude: Number.isFinite(altitude) ? altitude : null };
+                    }
+                    if (accuracy <= GOOD_ENOUGH_M) finish();
+                },
+                (error) => {
+                    if (error.code === 1) best = null; // Permission revoked after an earlier fix.
+                    finish();
+                },
+                { enableHighAccuracy: true, timeout: timeoutMs, maximumAge: 0 }
+            );
+        } catch {
+            // Some browsers block the geolocation API before a watch starts.
+            finish();
+        }
     });
 }

@@ -1,6 +1,7 @@
+import { HabitatArt } from "../../../components/field-art";
 import { useState } from "react";
 import { Link } from "react-router";
-import { ChevronDown, MountainSnow, Trees, Waves } from "lucide-react";
+import { RiArrowDownSLine } from "@remixicon/react";
 import { Button, buttonVariants } from "../../../components/ui/button";
 import { useStartAttempt } from "../hooks/use-start-attempt";
 import type { Pack } from "../../packs/types";
@@ -10,15 +11,15 @@ export function PackQuizCard({ pack, attempt }: { pack: Pack; attempt?: MyAttemp
   const [shareLocation, setShareLocation] = useState(false);
   const [open, setOpen] = useState(false);
   const start = useStartAttempt();
-  const Icon = pack.slug === "mountain" ? MountainSnow : pack.slug === "varanasi" ? Waves : Trees;
   const done = attempt?.status === "FINISHED";
+  const terrainNames = pack.terrains
+    .map(({ terrain }) => terrain.name)
+    .filter((name) => attempt || name !== pack.location);
 
   return (
-    <article className="pack">
-      <div className="flex items-center gap-3">
-        <span className="habitat">
-          <Icon size={29} />
-        </span>
+    <article className="pack" data-pack={pack.slug}>
+      <div className="pack-summary">
+        <HabitatArt slug={pack.slug} />
         <div className="min-w-0 flex-1">
           <h3 className="text-xl">{pack.name}</h3>
           <span className="text-sm text-muted-foreground">
@@ -28,6 +29,7 @@ export function PackQuizCard({ pack, attempt }: { pack: Pack; attempt?: MyAttemp
         {attempt ? (
           <Link
             to={"/quiz/" + attempt.attemptId}
+            aria-label={done ? "Results for " + pack.name : "Resume " + pack.name}
             className={buttonVariants({ size: "sm", variant: done ? "outline" : "default" })}
           >
             {done ? "Results" : "Resume"}
@@ -37,20 +39,17 @@ export function PackQuizCard({ pack, attempt }: { pack: Pack; attempt?: MyAttemp
             size="sm"
             variant="secondary"
             aria-expanded={open}
+            aria-label={(open ? "Close " : "Play ") + pack.name + " quiz"}
             disabled={start.isPending}
             onClick={() => setOpen(!open)}
           >
             {open ? "Close" : "Play"}
-            <ChevronDown className={open ? "rotate-180" : ""} />
+            <RiArrowDownSLine className={open ? "rotate-180" : ""} />
           </Button>
         )}
       </div>
-      {pack.description && <p className="mt-3 text-muted-foreground">{pack.description}</p>}
-      {!!pack.terrains.length && (
-        <p className="mt-2 text-sm text-primary">
-          {pack.terrains.map(({ terrain }) => terrain.name).join(" · ")}
-        </p>
-      )}
+      {pack.description && <p className="mt-2 text-[15px] text-muted-foreground">{pack.description}</p>}
+      {!!terrainNames.length && <p className="mt-2 text-sm text-primary">{terrainNames.join(" · ")}</p>}
       {open && !attempt && (
         <div className="reveal mt-4 grid gap-3 border-t pt-4">
           <strong>One try per quiz. You can pause and come back. Checked answers are final.</strong>

@@ -1,0 +1,206 @@
+.welcome {
+  min-height: 100svh;
+  display: grid;
+  grid-template-columns: 1fr minmax(490px, 43%);
+  background: var(--card);
+}
+.valley {
+  background: #c9e9e4;
+  position: relative;
+}
+.valley img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 28% 50%;
+}
+.paper {
+  align-self: center;
+  justify-self: center;
+  width: min(100%, 426px);
+  padding: 36px 26px;
+}
+.paper .brand {
+  margin-bottom: clamp(2rem, 7vh, 5rem);
+}
+.register .brand {
+  margin-bottom: 22px;
+}
+.paper > p {
+  color: var(--muted-foreground);
+  margin-top: 8px;
+  text-wrap: pretty;
+}
+.auth-actions p,
+.auth-actions + p {
+  text-align: center;
+}
+.auth-fields {
+  display: grid;
+  gap: 18px;
+  text-align: left;
+  margin-block: 26px 22px;
+}
+.auth-fields label {
+  font-size: 15px;
+  font-weight: 800;
+}
+.auth-fields > div {
+  min-width: 0;
+}
+.auth-fields input {
+  height: 51px;
+  border-width: 1px;
+  border-radius: var(--radius);
+}
+.auth-input {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+.auth-input input {
+  padding-left: 44px;
+}
+.auth-input > svg {
+  position: absolute;
+  left: 15px;
+  color: var(--muted-foreground);
+  pointer-events: none;
+}
+.auth-input button {
+  position: absolute;
+  right: 2px;
+  height: 44px;
+  width: 44px;
+  display: grid;
+  place-items: center;
+  color: var(--muted-foreground);
+  border-radius: var(--radius);
+}
+.auth-input button:hover {
+  background: var(--muted);
+}
+.auth-actions {
+  display: grid;
+  gap: 16px;
+}
+.auth-actions button {
+  font-size: 16px;
+  min-height: 50px;
+  border-radius: var(--radius);
+}
+.auth-actions [type="submit"] {
+  font-size: 18px;
+  min-height: 54px;
+}
+.auth-actions p {
+  margin-top: 6px;
+  font-size: 15px;
+}
+.auth-actions a {
+  font-weight: 900;
+  text-decoration: underline;
+  text-decoration-color: #95c7a6;
+}
+.or {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  font-size: 0.9rem;
+  color: var(--muted-foreground);
+  line-height: 1;
+}
+.or::before,
+.or::after {
+  content: "";
+  height: 1px;
+  background: var(--border);
+  flex: 1;
+}
+.register .paper {
+  width: min(100%, 460px);
+}
+.register .auth-actions {
+  gap: 10px;
+}
+.register .auth-fields {
+  margin: 18px 0;
+  gap: 14px;
+}
+.register .auth-fields input {
+  height: 46px;
+}
+.register .paper > p {
+  font-size: 14px;
+}
+.auth-mode {
+  display: flex;
+  background: var(--muted);
+  border-radius: var(--radius);
+  padding: 4px;
+  margin-block: 16px 10px;
+}
+.auth-mode button {
+  flex: 1;
+  min-height: 44px;
+  border-radius: var(--radius);
+  font-size: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-weight: 800;
+  transition: background 0.2s;
+}
+.auth-mode button[aria-pressed="true"] {
+  background: white;
+  color: var(--primary);
+  box-shadow: 0 2px 8px #16492e1a;
+}
+.paired {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.paired > div {
+  grid-template-rows: 1fr auto;
+}
+.paired > p {
+  grid-column: 1/-1;
+}
+
+@media (max-width: 830px) {
+  .welcome {
+    display: block;
+  }
+  .valley {
+    height: clamp(160px, 49vw, 300px);
+  }
+  .valley img {
+    object-position: 26% 49%;
+  }
+  .paper,
+  .register .paper {
+    padding: 22px;
+    margin: auto;
+  }
+  .paper .brand {
+    font-size: 1.55rem;
+    margin-bottom: 20px;
+  }
+  .paper .brand img {
+    width: 31px;
+  }
+  .auth-fields {
+    margin-block: 20px;
+    gap: 14px;
+  }
+  .auth-actions {
+    gap: 13px;
+  }
+}
+@media (max-width: 510px) {
+  .paired {
+    grid-template-columns: 1fr;
+  }
+}

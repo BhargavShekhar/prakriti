@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { ArrowRight, Gamepad2, Play, X } from "lucide-react";
+import { RiPlayFill, RiCloseLine } from "@remixicon/react";
 import { Link, useSearchParams } from "react-router";
 import ghats from "../../ganga/ghats.webp";
 import "./explore-play.css";
@@ -19,14 +19,34 @@ const games = [
   },
 ];
 
+function Games() {
+  return (
+    <div className="play-choices">
+      {games.map((game) => (
+        <Link key={game.href} to={game.href}>
+          <div className="scene">
+            <img src={game.image} alt="" />
+            <span>
+              <RiPlayFill size={22} aria-hidden />
+            </span>
+          </div>
+          <div>
+            <h3>{game.name}</h3>
+            <p>{game.description}</p>
+          </div>
+        </Link>
+      ))}
+    </div>
+  );
+}
+
 export function ExplorePlay() {
   const [params, setParams] = useSearchParams();
   const open = params.get("games") === "open";
   const dialog = useRef<HTMLDialogElement>(null);
-  function select(open: boolean) {
+  function closeChooser() {
     const next = new URLSearchParams(params);
-    if (open) next.set("games", "open");
-    else next.delete("games");
+    next.delete("games");
     setParams(next, { replace: true, preventScrollReset: true });
   }
   useEffect(() => {
@@ -38,20 +58,10 @@ export function ExplorePlay() {
 
   return (
     <section className="play-section" aria-label="Games">
-      <button
-        className="play-launch"
-        aria-haspopup="dialog"
-        aria-expanded={open}
-        onClick={() => select(true)}
-      >
-        <span className="play-icon">
-          <Gamepad2 aria-hidden="true" />
-        </span>
-        <span>Explore &amp; Play</span>
-        <span className="play-prompt">
-          Choose a game <ArrowRight size={19} />
-        </span>
-      </button>
+      <header className="section-heading">
+        <h2>Explore &amp; Play</h2>
+      </header>
+      <Games />
       {open && (
         <dialog
           ref={dialog}
@@ -59,33 +69,20 @@ export function ExplorePlay() {
           className="play-chooser"
           onCancel={(e) => {
             e.preventDefault();
-            select(false);
+            closeChooser();
           }}
           onClick={(e) => {
-            if (e.target === e.currentTarget) select(false);
+            if (e.target === e.currentTarget) closeChooser();
           }}
         >
           <div>
             <header>
               <h2 id="game-title">Choose a game</h2>
-              <button aria-label="Close games" onClick={() => select(false)}>
-                <X />
+              <button aria-label="Close games" onClick={() => closeChooser()}>
+                <RiCloseLine />
               </button>
             </header>
-            <div className="play-choices">
-              {games.map((game) => (
-                <Link key={game.href} to={game.href}>
-                  <img src={game.image} alt="" />
-                  <div>
-                    <h3>{game.name}</h3>
-                    <p>{game.description}</p>
-                    <span>
-                      <Play size={15} fill="currentColor" /> Play
-                    </span>
-                  </div>
-                </Link>
-              ))}
-            </div>
+            <Games />
           </div>
         </dialog>
       )}

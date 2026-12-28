@@ -1,3 +1,4 @@
+import { RiAddLine, RiCloseLine } from "@remixicon/react";
 import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Button } from "../../components/ui/button";
@@ -33,7 +34,7 @@ export function QuizEditor() {
   }
 
   return (
-    <div className="grid gap-6 md:grid-cols-[minmax(0,1fr)_17rem]">
+    <div className="grid gap-10 md:grid-cols-[minmax(0,1fr)_18rem]">
       <form
         onSubmit={(e) => {
           e.preventDefault();
@@ -56,9 +57,9 @@ export function QuizEditor() {
             <Input maxLength={500} value={description} onChange={(e) => setDescription(e.target.value)} />
           </label>
           {questions.map((q, i) => (
-            <fieldset key={i} className="grid gap-4 rounded-xl border p-4">
+            <fieldset key={i} className="grid min-w-0 gap-4 border-t py-5">
               <div className="flex items-center justify-between">
-                <h3 className="font-semibold">Question {i + 1}</h3>
+                <h3 className="text-xl font-black">Question {i + 1}</h3>
                 {questions.length > 1 && (
                   <Button
                     type="button"
@@ -106,7 +107,7 @@ export function QuizEditor() {
                       variant="ghost"
                       onClick={() => update(i, { options: q.options.filter((_, k) => j !== k), correct: -1 })}
                     >
-                      ×
+                      <RiCloseLine aria-hidden />
                     </Button>
                   )}
                 </div>
@@ -118,7 +119,7 @@ export function QuizEditor() {
                   disabled={q.options.length >= 6}
                   onClick={() => update(i, { options: [...q.options, ""] })}
                 >
-                  + Option
+                  <RiAddLine aria-hidden /> Option
                 </Button>
                 <label className="flex items-center gap-2 text-sm">
                   Points
@@ -149,7 +150,7 @@ export function QuizEditor() {
               disabled={questions.length >= 25}
               onClick={() => setQuestions([...questions, blank()])}
             >
-              + Add question
+              <RiAddLine aria-hidden /> Add question
             </Button>
             <Button type="submit">{publish.isPending ? "Publishing…" : "Publish to all students"}</Button>
           </div>

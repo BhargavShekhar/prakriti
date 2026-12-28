@@ -1,119 +1,104 @@
 import { Link, useSearchParams } from "react-router";
-import { RiTrophyLine } from "@remixicon/react";
-
+import { RiArrowLeftLine, RiTrophyFill, RiMedalFill } from "@remixicon/react";
 import { Alert, AlertDescription } from "../../../components/ui/alert";
-import { Button, buttonVariants } from "../../../components/ui/button";
-import { Card, CardContent } from "../../../components/ui/card";
+import { Button } from "../../../components/ui/button";
 import { Skeleton } from "../../../components/ui/skeleton";
-
 import { usePacks } from "../../packs/hooks/use-packs";
 import { useLeaderboard } from "../hooks/use-leaderboard";
+import type { LeaderboardEntry } from "../types";
+import "./leaderboard.css";
+
+function RankRow({ rank, name, score, isYou }: LeaderboardEntry) {
+  return (
+    <li className="standing" aria-current={isYou || undefined}>
+      <span className="place">
+        {rank <= 3 && (
+          <RiMedalFill size={26} aria-hidden color={["#a66b08", "#657985", "#a75334"][rank - 1]} />
+        )}
+        <span className="sr-only">Rank </span>
+        {rank}
+      </span>
+      <strong>
+        {name}
+        {isYou && name !== "You" && <span className="ml-2 text-primary">(you)</span>}
+      </strong>
+      <span>{score} pts</span>
+    </li>
+  );
+}
 
 export function LeaderboardPage() {
-    const packs = usePacks();
-    const [params, setParams] = useSearchParams();
+  const packs = usePacks();
+  const [params, setParams] = useSearchParams();
+  const slug = params.get("pack") ?? packs.data?.[0]?.slug;
+  const board = useLeaderboard(slug);
+  const data = board.data;
+  const meInTop = data?.entries.some((e) => e.isYou);
 
-    const slug = params.get("pack") ?? packs.data?.[0]?.slug;
-    const board = useLeaderboard(slug);
-
-    const data = board.data;
-    const meInTop = data?.entries.some((e) => e.isYou) ?? false;
-
-    return (
-        <div className="mx-auto flex max-w-2xl flex-col gap-4 p-4">
-            <div className="flex items-center justify-between">
-                <h1 className="flex items-center gap-2 text-xl font-semibold">
-                    <RiTrophyLine className="size-9 fill-amber-300 text-amber-700" />
-                    Leaderboard
-                </h1>
-                <Link to="/" className={buttonVariants({ variant: "outline", size: "sm" })}>
-                    Back
-                </Link>
-            </div>
-
-            <div className="flex flex-wrap gap-2">
-                {packs.data?.map((p) => (
-                    <Button
-                        key={p.id}
-                        size="sm"
-                        variant={p.slug === slug ? "default" : "outline"}
-                        onClick={() => setParams({ pack: p.slug }, { replace: true })}
-                    >
-                        {p.name}
-                    </Button>
-                ))}
-            </div>
-
-            <Card>
-                <CardContent className="flex flex-col gap-2">
-                    {packs.error && <Button onClick={()=>packs.refetch()}>Try loading packs again</Button>}
-                    {packs.data?.length===0 && <p>Scores will appear when a quiz is published.</p>}
-                    {(packs.isPending || (slug && board.isPending)) && !board.isError && (
-                        <>
-                            <Skeleton className="h-10" />
-                            <Skeleton className="h-10" />
-                            <Skeleton className="h-10" />
-                        </>
-                    )}
-
-                    {board.isError && (
-                        <Alert variant="destructive">
-                            <AlertDescription>{board.error.message}</AlertDescription>
-                        </Alert>
-                    )}
-
-                    {data && data.entries.length === 0 && (
-                        <p className="text-sm text-muted-foreground">
-                            Nobody has finished this quiz yet. Be the first!
-                        </p>
-                    )}
-
-                    {data?.entries.map((e) => (
-                        <div
-                            key={e.rank}
-                            className={`flex items-center gap-3 rounded-lg border p-3 ${
-                                e.isYou ? "border-primary bg-primary/10" : ""
-                            }`}
-                        >
-                            <span
-                                className={`flex size-10 items-center justify-center rounded-full text-sm font-medium ${
-                                    e.rank <= 3
-                                        ? ["","bg-amber-200","bg-slate-200","bg-orange-200"][e.rank]
-                                        : "bg-muted text-muted-foreground"
-                                }`}
-                            >
-                                {e.rank}
-                            </span>
-                            <span className="flex-1 text-sm font-medium">
-                                {e.name}
-                                {e.isYou && <span className="ml-2 text-xs text-primary">(you)</span>}
-                            </span>
-                            <span className="text-sm font-semibold">{e.score} pts</span>
-                        </div>
-                    ))}
-
-                    {data && data.me && !meInTop && (
-                        <>
-                            <p className="text-center text-muted-foreground">⋯</p>
-                            <div className="flex items-center gap-3 rounded-lg border border-primary bg-primary/10 p-3">
-                                <span className="flex size-10 items-center justify-center rounded-full bg-muted text-sm font-medium text-muted-foreground">
-                                    {data.me.rank}
-                                </span>
-                                <span className="flex-1 text-sm font-medium">
-                                    You <span className="text-xs text-primary">(you)</span>
-                                </span>
-                                <span className="text-sm font-semibold">{data.me.score}</span>
-                            </div>
-                        </>
-                    )}
-
-                    {data && !data.me && (
-                        <p className="mt-2 text-sm text-muted-foreground">
-                            Finish this quiz to appear on the leaderboard.
-                        </p>
-                    )}
-                </CardContent>
-            </Card>
+  return (
+    <div className="ranks">
+      <Link to="/" className="text-action">
+        <RiArrowLeftLine size={18} /> Back to home
+      </Link>
+      <header>
+        <div>
+          <h1>Leaderboard</h1>
+          {data && (
+            <p className="mt-2">
+              {data.totalFinished} {data.totalFinished === 1 ? "student has" : "students have"} finished this
+              quiz.
+            </p>
+          )}
         </div>
-    );
+        <RiTrophyFill className="shrink-0 text-accent" size={62} aria-hidden />
+      </header>
+      <div className="rank-packs" role="group" aria-label="Choose a nature pack">
+        {packs.data?.map((p) => (
+          <button
+            key={p.id}
+            aria-pressed={p.slug === slug}
+            onClick={() => setParams({ pack: p.slug }, { replace: true })}
+          >
+            {p.name}
+          </button>
+        ))}
+      </div>
+      {packs.error && <Button onClick={() => packs.refetch()}>Try loading packs again</Button>}
+      {packs.data?.length === 0 && <p className="empty-note">Scores will appear when a quiz is published.</p>}
+      {(packs.isPending || (slug && board.isPending)) && !board.isError && (
+        <div role="status" className="grid gap-3 pt-4">
+          <span className="sr-only">Loading scores…</span>
+          <Skeleton className="h-14" />
+          <Skeleton className="h-14" />
+          <Skeleton className="h-14" />
+        </div>
+      )}
+      {board.isError && (
+        <Alert variant="destructive">
+          <AlertDescription>
+            {board.error.message}
+            <Button variant="outline" onClick={() => board.refetch()}>
+              Try again
+            </Button>
+          </AlertDescription>
+        </Alert>
+      )}
+      {data &&
+        (data.entries.length === 0 ? (
+          <p className="empty-note">Nobody has finished this quiz yet. Be the first!</p>
+        ) : (
+          <ol aria-label="Quiz scores">
+            {data.entries.map((entry, index) => (
+              <RankRow key={index} {...entry} />
+            ))}
+            {data.me && !meInTop && <RankRow {...data.me} name="You" isYou />}
+          </ol>
+        ))}
+      {data && !data.me && (
+        <p className="mt-4 text-center text-muted-foreground">
+          Finish this quiz to appear on the leaderboard.
+        </p>
+      )}
+    </div>
+  );
 }

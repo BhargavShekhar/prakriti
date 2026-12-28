@@ -1,0 +1,89 @@
+.map-category {
+  display: none;
+}
+.atlas {
+  --quiz-pin: #304fa4;
+  display: grid;
+  grid-template-columns: minmax(288px, 28%) minmax(0, 1fr);
+  align-items: start;
+  gap: clamp(20px, 3vw, 46px);
+}
+.atlas-controls {
+  display: grid;
+  gap: 20px;
+  min-width: 0;
+}
+.atlas-controls h1 {
+  font-size: clamp(2.15rem, 3.2vw, 2.9rem);
+}
+.map-key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 14px;
+}
+.map-key span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.map-key button {
+  padding-inline: 8px;
+  font-size: inherit;
+}
+.map-key i {
+  display: inline-block;
+  width: 16px;
+  height: 16px;
+  border: 2px solid var(--primary);
+  background: var(--secondary);
+  border-radius: 50%;
+}
+.map-key button i {
+  background: #dce6ff;
+  border: 2px dashed var(--quiz-pin);
+}
+.map-surface {
+  position: sticky;
+  top: 96px;
+}
+.map-window {
+  height: clamp(480px, 100svh - 176px, 780px);
+}
+.map-window .leaflet-container {
+  background: #e1ede7;
+  font-family: inherit;
+}
+.map-window .leaflet-bar a {
+  width: 42px;
+  height: 42px;
+  line-height: 42px;
+  color: var(--forest);
+}
+@media (max-width: 850px) {
+  .atlas {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .map-filters {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+  .map-category {
+    display: grid;
+  }
+  .atlas-controls fieldset {
+    display: none;
+  }
+  .atlas-controls {
+    gap: 10px;
+  }
+  .map-surface {
+    position: static;
+  }
+  .map-window {
+    height: max(340px, 54svh);
+  }
+}
