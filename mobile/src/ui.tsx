@@ -1,9 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
-  AccessibilityInfo,
   ActivityIndicator,
-  Animated,
-  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -14,21 +11,23 @@ import {
   type ViewStyle,
   type StyleProp,
 } from "react-native";
-import * as Haptics from "expo-haptics";
-import { Check, Star, type LucideIcon } from "lucide-react-native";
+import { Motion } from "./explorer/motion";
+export { Motion, useMotion } from "./explorer/motion";
+import { Check, type LucideIcon } from "lucide-react-native";
 
 export const c = {
-  ink: "#153E36",
-  muted: "#4C6B62",
-  green: "#11694F",
-  cream: "#FAF9F0",
-  mint: "#DFF3DD",
-  gold: "#FFCB51",
+  forest: "#103F32",
+  ink: "#133F32",
+  muted: "#49665B",
+  green: "#116B4D",
+  cream: "#FCFAF2",
+  mint: "#DAEFDE",
+  gold: "#FFCA49",
   white: "#FFFFFF",
   line: "#DDE7DA",
   peach: "#FFE6CB",
   blue: "#DDF1FB",
-  red: "#A23223",
+  red: "#A73024",
 };
 export const s = StyleSheet.create({
   row: { flexDirection: "row", alignItems: "center", gap: 10 },
@@ -53,7 +52,7 @@ export const s = StyleSheet.create({
     minHeight: 50,
     fontFamily: "NunitoBody",
     fontSize: 16,
-    borderColor: "#BBD1C6",
+    borderColor: "#799284",
     borderWidth: 1.25,
   },
 });
@@ -87,9 +86,12 @@ export function T({
 }
 export function Title({ children }: { children: ReactNode }) {
   return (
-    <T size={27} bold>
+    <Text
+      accessibilityRole="header"
+      style={{ fontFamily: "Guide", fontSize: 32, lineHeight: 37, color: c.ink, letterSpacing: -0.7 }}
+    >
       {children}
-    </T>
+    </Text>
   );
 }
 export function Hint({ children }: { children: ReactNode }) {
@@ -119,68 +121,6 @@ export function Field({ label, error, ...props }: TextInputProps & { label: stri
     </View>
   );
 }
-const driver = Platform.OS !== "web";
-function useMotion() {
-  const [enabled, set] = useState(false);
-  useEffect(() => {
-    void AccessibilityInfo.isReduceMotionEnabled().then((v) => set(!v));
-    const sub = AccessibilityInfo.addEventListener("reduceMotionChanged", (v) => set(!v));
-    return () => sub.remove();
-  }, []);
-  return enabled;
-}
-export function Motion({
-  children,
-  float = false,
-  style,
-}: {
-  children: ReactNode;
-  float?: boolean;
-  style?: StyleProp<ViewStyle>;
-}) {
-  const value = useRef(new Animated.Value(1)).current;
-  const enabled = useMotion();
-  useEffect(() => {
-    if (!enabled) {
-      value.setValue(1);
-      return;
-    }
-    value.setValue(0);
-    const animation = float
-      ? Animated.loop(
-          Animated.sequence(
-            [1, 0].map((toValue) =>
-              Animated.timing(value, {
-                toValue,
-                duration: 1400,
-                useNativeDriver: driver,
-                isInteraction: false,
-              }),
-            ),
-          ),
-        )
-      : Animated.spring(value, { toValue: 1, friction: 9, tension: 110, useNativeDriver: driver });
-    animation.start();
-    return () => animation.stop();
-  }, [value, float, enabled]);
-  return (
-    <Animated.View
-      style={[
-        style,
-        {
-          opacity: float
-            ? 1
-            : value.interpolate({ inputRange: [0, 1], outputRange: [0.4, 1], extrapolate: "clamp" }),
-          transform: [
-            { translateY: value.interpolate({ inputRange: [0, 1], outputRange: float ? [3, -4] : [18, 0] }) },
-          ],
-        },
-      ]}
-    >
-      {children}
-    </Animated.View>
-  );
-}
 export function Tap({
   children,
   onPress,
@@ -202,10 +142,7 @@ export function Tap({
       accessibilityLabel={label}
       accessibilityState={{ disabled, selected }}
       disabled={disabled}
-      onPress={() => {
-        if (driver) void Haptics.selectionAsync().catch(() => {});
-        onPress();
-      }}
+      onPress={onPress}
       style={({ pressed }) => [
         style,
         disabled && { opacity: 0.48 },
@@ -305,7 +242,7 @@ export function Page({ children }: { children: ReactNode }) {
       showsVerticalScrollIndicator={false}
       contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 10, paddingBottom: 38 }}
     >
-      <Motion style={{ gap: 16 }}>{children}</Motion>
+      <View style={{ gap: 16 }}>{children}</View>
     </ScrollView>
   );
 }
@@ -351,44 +288,4 @@ export function useAction() {
     }
   }
   return { busy, error, run, clear: () => setError("") };
-}
-
-export function Celebration() {
-  const progress = useRef(new Animated.Value(0)).current;
-  const motion = useMotion();
-  useEffect(() => {
-    if (!motion) return;
-    const animation = Animated.timing(progress, { toValue: 1, duration: 1250, useNativeDriver: driver });
-    animation.start();
-    return () => animation.stop();
-  }, [motion, progress]);
-  if (!motion) return null;
-  return (
-    <View pointerEvents="none" style={[StyleSheet.absoluteFill, s.center]}>
-      {Array.from({ length: 14 }, (_, i) => {
-        const angle = (i * 2 * Math.PI) / 14;
-        const r = i % 2 ? 112 : 148;
-        return (
-          <Animated.View
-            key={i}
-            style={{
-              position: "absolute",
-              opacity: progress.interpolate({ inputRange: [0, 0.12, 0.7, 1], outputRange: [0, 1, 1, 0] }),
-              transform: [
-                { translateX: Animated.multiply(progress, Math.cos(angle) * r) },
-                { translateY: Animated.multiply(progress, Math.sin(angle) * r * 0.67) },
-                { rotate: progress.interpolate({ inputRange: [0, 1], outputRange: ["0deg", "200deg"] }) },
-              ],
-            }}
-          >
-            <Star
-              color={i % 2 ? "#ED9820" : c.green}
-              fill={i % 2 ? c.gold : "#9DDC6C"}
-              size={i % 2 ? 16 : 23}
-            />
-          </Animated.View>
-        );
-      })}
-    </View>
-  );
 }

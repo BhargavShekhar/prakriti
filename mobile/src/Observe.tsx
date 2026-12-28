@@ -1,12 +1,14 @@
+import { usePassport } from "./explorer/passport";
 import { useState } from "react";
-import { Image, View } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { Sheet, Tool } from "./games/shared";
+import { Image, View, Modal } from "react-native";
 import * as Picker from "expo-image-picker";
 import { ImageManipulator, SaveFormat } from "expo-image-manipulator";
 import { Camera, CheckCircle2, Images, Send } from "lucide-react-native";
 import { api, type Go, type LocationFix, type Pack, useData } from "./api";
 import {
   Btn,
-  Celebration,
   Chip,
   ErrorText,
   Field,
@@ -25,7 +27,7 @@ import { LocationPicker } from "./LocationPicker";
 
 export const categories = { PLANT: "Plant", BIRD: "Bird", ANIMAL: "Animal", FUNGI: "Fungi", OTHER: "Other" };
 const views = { WHOLE: "Whole", CLOSE_UP: "Close-up", HABITAT: "Habitat" };
-type Entry = {
+export type Entry = {
   id: string;
   imageUrl: string;
   photoType: keyof typeof views;
@@ -38,6 +40,16 @@ type Entry = {
   elevationM: number | null;
   waterLevel: string | null;
 };
+
+const spots: Record<string, string[]> = {
+  mountain: ["Forest", "Stream", "Meadow"],
+  varanasi: ["Ghat steps", "River edge", "Garden"],
+};
+export function discoveryLabel(entry: Entry) {
+  return entry.nameGuess?.trim()
+    ? "My guess · " + entry.nameGuess.trim()
+    : (categories[entry.category] || "Discovery") + " · Name unknown";
+}
 
 async function prepare(asset: Picker.ImagePickerAsset) {
   // Re-encode pixels rather than forwarding the original file with camera metadata.
@@ -80,7 +92,7 @@ const blank = {
   spot: "",
   wonder: "",
   waterLevel: "",
-  elevation: "",
+  manualElevation: null as string | null,
   extra: false,
   fix: null as LocationFix | null,
   step: 0,
@@ -107,9 +119,30 @@ export function Observe({
   discovery: ReturnType<typeof useDiscovery>;
 }) {
   const packs = useData<Pack[]>("packs");
+  const { award } = usePassport();
   const { draft, save, update, reset } = discovery;
-  const { photo, category, photoType, pack, nameGuess, spot, wonder, waterLevel, elevation, extra, fix } =
-    draft;
+  const {
+    photo,
+    category,
+    photoType,
+    pack,
+    nameGuess,
+    spot,
+    wonder,
+    waterLevel,
+    manualElevation,
+    extra,
+    fix,
+  } = draft;
+  const [replacement, replace] = useState("");
+  const altitude = fix?.altitude;
+  const automatic =
+    pack === "mountain" &&
+    manualElevation === null &&
+    altitude != null &&
+    Number.isFinite(altitude) &&
+    altitude <= 9000;
+  const elevation = manualElevation ?? (automatic ? String(Math.max(0, Math.round(altitude))) : "");
   const [discard, confirmDiscard] = useState(false);
   const pick = useAction();
   function choose(camera: boolean) {
@@ -121,7 +154,20 @@ export function Observe({
         ? Picker.launchCameraAsync(options)
         : Picker.launchImageLibraryAsync(options));
       if (result.canceled) return;
-      update({ photo: await prepare(result.assets[0]), fix: null });
+      const uri = await prepare(result.assets[0]);
+      if (
+        photo &&
+        (pack ||
+          category ||
+          nameGuess ||
+          wonder ||
+          spot ||
+          waterLevel ||
+          manualElevation ||
+          photoType !== "WHOLE")
+      )
+        replace(uri);
+      else update({ photo: uri, fix: null });
     });
   }
   if (!packs.data) return <Loading {...packs} />;
@@ -150,14 +196,39 @@ export function Observe({
         wonder,
         waterLevel,
         elevationM: elevation ? Number(elevation) : null,
-        ...fix,
+        ...(fix ? { lat: fix.lat, lng: fix.lng, accuracy: fix.accuracy } : {}),
       });
+      award(["lens"]);
       reset();
       done();
     });
   }
   return (
     <Page key={step}>
+      {!!replacement && (
+        <Sheet title="Change your photo?" close={() => replace("")}>
+          <T>
+            Changing the photo removes its location and automatic elevation. Keep the other details or start
+            fresh.
+          </T>
+          <Btn
+            title="Keep details"
+            onPress={() => {
+              update({ photo: replacement, fix: null });
+              replace("");
+            }}
+          />
+          <Btn
+            title="Start fresh"
+            tone="mint"
+            onPress={() => {
+              update({ ...blank, photo: replacement });
+              replace("");
+            }}
+          />
+          <Tool title="Cancel" onPress={() => replace("")} />
+        </Sheet>
+      )}
       <View style={s.row}>
         <View style={s.grow}>
           <Title>New discovery</Title>
@@ -288,7 +359,10 @@ export function Observe({
                   key={p.slug}
                   title={p.name}
                   active={pack === p.slug}
-                  onPress={() => update({ pack: p.slug })}
+                  onPress={() => {
+                    if (pack !== p.slug)
+                      update({ pack: p.slug, spot: "", manualElevation: null, waterLevel: "" });
+                  }}
                 />
               ))}
             </View>
@@ -347,6 +421,18 @@ export function Observe({
           </Tap>
           {extra && (
             <>
+              {spots[pack] && (
+                <View style={s.wrap}>
+                  {spots[pack].map((name) => (
+                    <Chip
+                      key={name}
+                      active={spot === name}
+                      title={name}
+                      onPress={() => update({ spot: spot === name ? "" : name })}
+                    />
+                  ))}
+                </View>
+              )}
               <Field
                 label="Habitat"
                 placeholder="Under a rock"
@@ -363,7 +449,7 @@ export function Observe({
               <Field
                 label="Elevation (m)"
                 value={elevation}
-                onChangeText={(elevation) => update({ elevation })}
+                onChangeText={(manualElevation) => update({ manualElevation })}
                 keyboardType="number-pad"
                 maxLength={4}
               />
@@ -372,6 +458,12 @@ export function Observe({
           <LocationPicker key={photo} value={fix} change={(fix) => update({ fix })} disabled={save.busy}>
             {(searching) => (
               <>
+                {automatic && (
+                  <Hint>
+                    Automatic elevation · {elevation} m. Remove the location to clear it or edit it in field
+                    notes.
+                  </Hint>
+                )}
                 <Hint>
                   {photo
                     ? "Your photo and notes go to the research team and your journal."
@@ -394,15 +486,41 @@ export function Observe({
   );
 }
 
-export function Journal({ go, saved }: { go: Go; saved: boolean }) {
+export function Journal({ go, saved, entry }: { entry: string; go: Go; saved: boolean }) {
   const entries = useData<Entry[]>("observations");
   const [filter, setFilter] = useState("");
+  const [photo, view] = useState(entry);
+  const selected = entries.data?.find((e) => e.id === photo);
   return (
     <Page>
-      <Title>My journal</Title>
+      <View style={[s.row, { flexWrap: "wrap" }]}>
+        <View style={{ flexGrow: 1, flexBasis: 145 }}>
+          <Title>My journal</Title>
+        </View>
+        {!!entries.data?.length && <Tool title="Add photo" icon={Camera} onPress={() => go("Observe")} />}
+      </View>
+      {selected && (
+        <Modal visible onRequestClose={() => view("")} presentationStyle="fullScreen">
+          <SafeAreaView style={[s.grow, { backgroundColor: c.forest, padding: 14, gap: 12 }]}>
+            <Tool title="Close photo" dark onPress={() => view("")} />
+            <Image
+              source={{ uri: selected.imageUrl }}
+              resizeMode="contain"
+              style={s.grow}
+              accessibilityLabel={discoveryLabel(selected)}
+            />
+            <T color={c.cream} bold>
+              {discoveryLabel(selected)}
+            </T>
+            <T color={c.cream}>
+              {selected.pack.name} · {categories[selected.category]}
+            </T>
+            {selected.wonder && <T color={c.cream}>{selected.wonder}</T>}
+          </SafeAreaView>
+        </Modal>
+      )}
       {saved && (
         <Motion style={[s.row, s.card, { backgroundColor: c.mint }]}>
-          <Celebration />
           <CheckCircle2 color={c.green} />
           <T bold>Discovery sent!</T>
         </Motion>
@@ -429,17 +547,20 @@ export function Journal({ go, saved }: { go: Go; saved: boolean }) {
             .filter((e) => !filter || e.category === filter)
             .map((e) => (
               <View key={e.id} style={s.card}>
-                <Image
-                  source={{ uri: e.imageUrl }}
-                  style={{ width: "100%", height: 210, borderRadius: 17, backgroundColor: c.mint }}
-                  resizeMode="contain"
-                  accessibilityLabel={e.nameGuess || categories[e.category]}
-                />
+                <Tap label={"View full photo. " + discoveryLabel(e)} onPress={() => view(e.id)}>
+                  <Image
+                    source={{ uri: e.imageUrl }}
+                    style={{ width: "100%", height: 210, borderRadius: 17, backgroundColor: c.mint }}
+                    resizeMode="contain"
+                    accessibilityLabel={e.nameGuess || categories[e.category]}
+                  />
+                </Tap>
                 <T bold size={21}>
-                  {e.nameGuess || categories[e.category]}
+                  {discoveryLabel(e)}
                 </T>
                 <Hint>
-                  {e.pack.name} · {views[e.photoType]} · {new Date(e.createdAt).toLocaleDateString()}
+                  {e.pack.name} · {categories[e.category]} · {views[e.photoType]} ·{" "}
+                  {new Date(e.createdAt).toLocaleDateString()}
                 </Hint>
                 {e.wonder && <T>{e.wonder}</T>}
                 <Hint>

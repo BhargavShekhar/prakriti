@@ -1,33 +1,21 @@
-import { useState } from "react";
+import { usePassport, AwardNotice } from "./explorer/passport";
+import { feedback, Trail } from "./explorer/motion";
+import { useEffect, useState } from "react";
 import { View } from "react-native";
-import { ArrowRight, Check, ChevronRight, Sparkles, Trophy } from "lucide-react-native";
+import { ArrowRight, Check, ChevronRight, Pencil, Trophy } from "lucide-react-native";
 import { api, type CheckIn, type Go, type LocationFix, type Pack, type Question, useData } from "./api";
-import {
-  Celebration,
-  Btn,
-  Chip,
-  ErrorText,
-  Hint,
-  Loading,
-  Motion,
-  Page,
-  T,
-  Tap,
-  Title,
-  c,
-  s,
-  useAction,
-} from "./ui";
+import { Btn, Chip, ErrorText, Hint, Loading, Motion, Page, T, Tap, Title, c, s, useAction } from "./ui";
 import { LocationPicker } from "./LocationPicker";
+import { Habitat, Live, Sheet, Tool } from "./games/shared";
 import { Panda } from "./Forest";
 
 type Summary = { attemptId: string; packSlug: string; status: "IN_PROGRESS" | "FINISHED"; score: number };
 type Answer = {
   isCorrect: boolean;
   pointsAwarded: number;
-  correctOptionId: string;
+  correctOptionId: string | null;
   explanation: string | null;
-  selectedOptionId: string;
+  selectedOptionId: string | null;
 };
 type Attempt = {
   pack: Pack;
@@ -37,90 +25,106 @@ type Attempt = {
   status: Summary["status"];
 };
 
-export function QuizList({ open, go }: { open: (id: string) => void; go: Go }) {
+export function QuizList({
+  open,
+  go,
+  inline = false,
+}: {
+  open: (id: string) => void;
+  go: Go;
+  inline?: boolean;
+}) {
+  const content = <QuizPacks open={open} go={go} />;
+  return inline ? content : <Page>{content}</Page>;
+}
+function QuizPacks({ open, go }: { open: (id: string) => void; go: Go }) {
   const packs = useData<Pack[]>("packs");
   const attempts = useData<Summary[]>("me/attempts");
+  const { award } = usePassport();
+  useEffect(() => {
+    if (attempts.data?.some((a) => a.status === "FINISHED")) award(["leaf"], false);
+  }, [attempts.data, award]);
   const [selected, select] = useState("");
   const [fix, setFix] = useState<LocationFix | null>(null);
   const action = useAction();
   function start() {
     action.run(async () => {
       const result = await api<{ attemptId: string }>("packs/" + encodeURIComponent(selected) + "/attempts", {
-        ...fix,
+        ...(fix ? { lat: fix.lat, lng: fix.lng, accuracy: fix.accuracy } : {}),
       });
       open(result.attemptId);
     });
   }
   if (!packs.data) return <Loading {...packs} />;
   if (!attempts.data) return <Loading {...attempts} />;
+  const byPack = new Map(attempts.data.map((a) => [a.packSlug, a]));
+  const active = (p: Pack) => Number(byPack.get(p.slug)?.status === "IN_PROGRESS");
   return (
-    <Page>
-      <Title>Nature quizzes</Title>
+    <>
+      <View style={[s.row, { flexWrap: "wrap" }]}>
+        <View style={{ flexGrow: 1, flexBasis: 190 }}>
+          <Title>Nature quizzes</Title>
+        </View>
+        <Tool title="Ranks" icon={Trophy} onPress={() => go("Ranks")} />
+      </View>
       <Hint>One try per quiz. You can pause and come back. Checked answers are final.</Hint>
       {!packs.data.length && <T>No quizzes yet. Check back soon.</T>}
-      {packs.data.map((p, i) => {
-        const attempt = attempts.data?.find((a) => a.packSlug === p.slug);
-        const finished = attempt?.status === "FINISHED";
-        return (
-          <View key={p.slug} style={s.card}>
-            <Tap
-              disabled={action.busy}
-              onPress={() => {
-                if (attempt) open(attempt.attemptId);
-                else {
-                  select(selected === p.slug ? "" : p.slug);
-                  setFix(null);
-                }
-              }}
-              style={s.row}
+      {[...packs.data]
+        .sort((a, b) => active(b) - active(a))
+        .map((p) => {
+          const attempt = byPack.get(p.slug);
+          const finished = attempt?.status === "FINISHED";
+          return (
+            <View
+              key={p.slug}
+              style={{ gap: 8, borderBottomWidth: 1, borderColor: c.line, paddingBottom: 14 }}
             >
-              <View
-                style={[
-                  s.center,
-                  {
-                    backgroundColor: [c.peach, c.mint, c.blue][i % 3],
-                    borderRadius: 18,
-                    width: 54,
-                    height: 54,
-                  },
-                ]}
+              <Tap
+                disabled={action.busy}
+                onPress={() => {
+                  if (attempt) open(attempt.attemptId);
+                  else {
+                    select(selected === p.slug ? "" : p.slug);
+                    setFix(null);
+                  }
+                }}
+                style={s.row}
               >
-                {finished ? <Trophy color={c.ink} /> : <Sparkles color={c.ink} />}
-              </View>
-              <View style={s.grow}>
-                <T bold size={19}>
-                  {p.name}
-                </T>
-                <T color={c.green} bold size={14}>
-                  {finished ? attempt.score + " points · Results" : attempt ? "Keep playing" : "New quiz"}
-                </T>
-              </View>
-              <ChevronRight color={c.muted} />
-            </Tap>
-            {selected === p.slug && (
-              <>
-                {p.description && <Hint>{p.description}</Hint>}
-                <LocationPicker value={fix} change={setFix} disabled={action.busy}>
-                  {(searching) => (
-                    <>
-                      <ErrorText message={action.error} />
-                      <Btn
-                        title="Start quiz"
-                        disabled={searching}
-                        busy={action.busy}
-                        onPress={start}
-                        icon={ArrowRight}
-                      />
-                    </>
-                  )}
-                </LocationPicker>
-              </>
-            )}
-          </View>
-        );
-      })}
-      <Btn title="Leaderboard" icon={Trophy} tone="gold" onPress={() => go("Ranks")} />
-    </Page>
+                <Habitat slug={p.slug} />
+                <View style={s.grow}>
+                  <T bold size={19}>
+                    {p.name}
+                  </T>
+                  <T color={c.green} bold size={14}>
+                    {finished ? attempt.score + " points · Results" : attempt ? "Keep playing" : "New quiz"}
+                  </T>
+                </View>
+                <ChevronRight color={c.muted} />
+              </Tap>
+              {p.description && <Hint>{p.description}</Hint>}
+              {!!p.terrains?.length && <Hint>{p.terrains.map((t) => t.terrain.name).join(" · ")}</Hint>}
+              {selected === p.slug && (
+                <>
+                  <LocationPicker value={fix} change={setFix} disabled={action.busy}>
+                    {(searching) => (
+                      <>
+                        <ErrorText message={action.error} />
+                        <Btn
+                          title="Start quiz"
+                          disabled={searching}
+                          busy={action.busy}
+                          onPress={start}
+                          icon={ArrowRight}
+                        />
+                      </>
+                    )}
+                  </LocationPicker>
+                </>
+              )}
+            </View>
+          );
+        })}
+    </>
   );
 }
 
@@ -196,22 +200,69 @@ function Options({
   );
 }
 
-export function Quiz({ id, leave }: { id: string; leave: () => void }) {
-  const path = "attempts/" + id;
+export type Drafts = Record<string, { current: string; picks: Record<string, string> }>;
+export function Quiz({ id, leave, drafts }: { id: string; leave: () => void; drafts: Drafts }) {
+  const { award, quizNotice } = usePassport();
+  const path = "attempts/" + encodeURIComponent(id);
   const quiz = useData<Attempt>(path);
   const action = useAction();
-  const [selected, select] = useState("");
-  const [answer, setAnswer] = useState<Answer | null>(null);
+  const [draft, set] = useState(() => drafts[id] ?? { current: "", picks: {} });
+  const [answers, record] = useState<Record<string, Answer>>({});
+  const [expanded, toggle] = useState(false);
+  const [confirm, ask] = useState(false);
   const attempt = quiz.data;
   if (!attempt) return <Loading {...quiz} />;
-  const index = attempt.questions.findIndex((q) => !q.answer);
-  const q = attempt.questions[index];
+  const questions = attempt.questions.map((q) => ({ ...q, answer: q.answer ?? answers[q.id] }));
+  if (!questions.length)
+    return (
+      <Page>
+        <Title>No questions yet</Title>
+        <Btn title="Back to quizzes" onPress={leave} />
+      </Page>
+    );
+  const first = questions.findIndex((q) => !q.answer);
+  const requested = questions.findIndex((q) => q.id === draft.current);
+  const index = requested >= 0 ? requested : first >= 0 ? first : questions.length - 1;
+  const q = questions[index],
+    answer = q.answer;
+  const selected = answer?.selectedOptionId ?? q.options.find((o) => o.id === draft.picks[q.id])?.id;
+  const checked = questions.filter((q) => q.answer).length;
+  const score =
+    attempt.score +
+    attempt.questions.reduce((n, q) => n + (q.answer ? 0 : (answers[q.id]?.pointsAwarded ?? 0)), 0);
+  function remember(current: string, option?: string) {
+    const next = { current, picks: option ? { ...draft.picks, [current]: option } : draft.picks };
+    drafts[id] = next;
+    set(next);
+  }
+  function jump(i: number) {
+    remember(questions[i].id);
+    toggle(false);
+    action.clear();
+  }
+  function finish() {
+    ask(false);
+    action.run(async () => {
+      await api(path + "/finish", {});
+      award(["leaf"]);
+      delete drafts[id];
+      quiz.retry();
+    });
+  }
   if (attempt.status === "FINISHED")
     return (
       <Page>
-        <Motion float style={s.center}>
-          <Panda size={148} />
-          <Celebration />
+        <Motion style={[s.center, { minHeight: 160 }]}>
+          {quizNotice ? (
+            <>
+              <View style={{ marginBottom: -12 }}>
+                <Panda size={94} />
+              </View>
+              <AwardNotice award={quizNotice} />
+            </>
+          ) : (
+            <Panda size={148} />
+          )}
         </Motion>
         <T size={27} center bold>
           Quiz complete!
@@ -219,92 +270,169 @@ export function Quiz({ id, leave }: { id: string; leave: () => void }) {
         <T size={23} center bold color={c.green}>
           {attempt.score} / {attempt.maxScore} points
         </T>
+        <Hint>
+          {questions.filter((q) => q.answer?.selectedOptionId).length} of {questions.length} questions
+          answered
+        </Hint>
         <Btn title="Back to quizzes" onPress={leave} />
-        {attempt.questions.map((q) => (
-          <View style={s.card} key={q.id}>
-            <T bold>{q.text}</T>
-            <T color={c.green}>Answer · {q.options.find((o) => o.id === q.answer?.correctOptionId)?.text}</T>
-            {!q.answer?.isCorrect && (
-              <Hint>
-                Your pick · {q.options.find((o) => o.id === q.answer?.selectedOptionId)?.text || "Skipped"}
-              </Hint>
-            )}
-            {q.answer?.explanation && <Hint>{q.answer.explanation}</Hint>}
+        {questions.map((question, i) => (
+          <View key={question.id} style={s.card}>
+            <T bold>
+              {i + 1}. {question.text}
+            </T>
+            <Hint>
+              {question.answer?.selectedOptionId
+                ? "+" + question.answer.pointsAwarded + " points"
+                : "Not answered · 0"}
+            </Hint>
+            {question.options.map((o) => (
+              <T key={o.id} color={o.id === question.answer?.correctOptionId ? c.green : c.ink}>
+                {o.text}
+                {o.id === question.answer?.correctOptionId ? " · Correct answer" : ""}
+                {o.id === question.answer?.selectedOptionId ? " · Your pick" : ""}
+              </T>
+            ))}
+            {question.answer?.explanation && <Hint>{question.answer.explanation}</Hint>}
           </View>
         ))}
       </Page>
     );
-  const last = !q || index === attempt.questions.length - 1;
-  function advance() {
-    action.run(async () => {
-      if (q && !answer) {
-        const result = await api<Answer>(path + "/answers", { questionId: q.id, optionId: selected });
-        setAnswer({ ...result, selectedOptionId: selected });
-      } else {
-        if (last) await api(path + "/finish", {});
-        select("");
-        setAnswer(null);
-        quiz.retry();
-      }
-    });
-  }
+  const last = index === questions.length - 1;
   return (
-    <Page>
-      <Title>{attempt.pack.name}</Title>
-      {q ? (
-        <>
+    <Page key={q.id}>
+      <View style={s.row}>
+        <Habitat slug={attempt.pack.slug} />
+        <View style={s.grow}>
+          <Title>{attempt.pack.name}</Title>
           <Hint>
-            Question {index + 1} of {attempt.questions.length} ·{" "}
-            {attempt.score + (answer?.pointsAwarded ?? 0)} points
+            Question {index + 1} of {questions.length} · {score} points
           </Hint>
-          <View style={{ height: 10, backgroundColor: c.line, borderRadius: 10 }}>
-            <View
-              style={{
-                height: 10,
-                borderRadius: 10,
-                backgroundColor: c.green,
-                width: `${(100 * (index + (answer ? 1 : 0))) / attempt.questions.length}%`,
-              }}
-            />
-          </View>
-          <Options question={q} choose={select} value={selected} disabled={action.busy} answer={answer} />
-          {answer && (
-            <View accessibilityLiveRegion="polite">
-              <Motion style={[s.card, { backgroundColor: answer.isCorrect ? c.mint : c.peach }]}>
-                {answer.isCorrect && <Celebration />}
-                <T bold>
-                  {answer.isCorrect
-                    ? `Great work! +${answer.pointsAwarded} points`
-                    : "Good try! The answer is " +
-                      q.options.find((o) => o.id === answer.correctOptionId)?.text +
-                      "."}
-                </T>
-                {answer.explanation && <T>{answer.explanation}</T>}
-              </Motion>
-            </View>
-          )}
-        </>
+        </View>
+      </View>
+      <Trail label="Answers checked" fraction={checked / questions.length} count={questions.length} />
+      {questions.length > 5 && (
+        <Tool
+          title={expanded ? "Hide questions" : "All questions · " + checked + " checked"}
+          onPress={() => toggle(!expanded)}
+        />
+      )}
+      {(questions.length <= 5 || expanded) && (
+        <View style={s.wrap}>
+          {questions.map((item, i) => (
+            <Tap
+              key={item.id}
+              label={
+                "Question " +
+                (i + 1) +
+                (item.answer
+                  ? ", checked"
+                  : draft.picks[item.id]
+                    ? ", selected, not checked"
+                    : ", unanswered")
+              }
+              selected={i === index}
+              disabled={action.busy}
+              onPress={() => jump(i)}
+              style={[
+                s.row,
+                s.center,
+                {
+                  gap: 2,
+                  minWidth: 48,
+                  minHeight: 48,
+                  borderRadius: 12,
+                  backgroundColor: i === index ? c.gold : item.answer ? c.mint : c.white,
+                },
+              ]}
+            >
+              <T bold>{i + 1}</T>
+              {item.answer ? (
+                <Check color={c.green} size={16} />
+              ) : draft.picks[item.id] ? (
+                <Pencil size={15} color={c.green} />
+              ) : null}
+            </Tap>
+          ))}
+        </View>
+      )}
+      {q.terrain && (
+        <T bold color={c.green}>
+          {q.terrain.name}
+        </T>
+      )}
+      <Options
+        question={q}
+        choose={(choice) => remember(q.id, choice)}
+        value={selected}
+        disabled={action.busy}
+        answer={answer}
+      />
+      {answer ? (
+        <View style={[s.card, { backgroundColor: answer.isCorrect ? c.mint : c.peach }]}>
+          <Live>
+            {answer.isCorrect
+              ? "Great work! +" + answer.pointsAwarded + " points"
+              : "Good try! The answer is " +
+                q.options.find((o) => o.id === answer.correctOptionId)?.text +
+                "."}
+          </Live>
+          {answer.explanation && <T>{answer.explanation}</T>}
+        </View>
       ) : (
-        <T>All answers saved. Ready for your score?</T>
+        <Hint>{selected ? "Not checked yet. " : ""}Once you check an answer, you can’t change it.</Hint>
       )}
       <ErrorText message={action.error} />
+      {answer && last && first !== -1 && (
+        <Btn
+          title={"Review unchecked questions (" + (questions.length - checked) + ")"}
+          tone="mint"
+          disabled={action.busy}
+          onPress={() => jump(first)}
+        />
+      )}
       <Btn
-        title={q && !answer ? "Check answer" : last ? "Finish quiz" : "Next question"}
-        disabled={!!q && !selected}
-        icon={ArrowRight}
+        title={!answer ? "Check answer" : last ? "Finish quiz" : "Next question"}
         busy={action.busy}
-        onPress={advance}
+        disabled={!answer && !selected}
+        onPress={() => {
+          if (!answer && selected)
+            action.run(async () => {
+              const result = await api<Answer>(path + "/answers", { questionId: q.id, optionId: selected });
+              remember(q.id);
+              if (result.isCorrect) feedback("step");
+              record({ ...answers, [q.id]: { ...result, selectedOptionId: selected } });
+            });
+          else if (!last) jump(index + 1);
+          else if (first !== -1) ask(true);
+          else finish();
+        }}
       />
-      {action.error && (
+      {index > 0 && (
+        <Btn title="Previous" tone="mint" disabled={action.busy} onPress={() => jump(index - 1)} />
+      )}
+      {!!action.error && (
         <Btn
           title="Reload saved answers"
           tone="mint"
           onPress={() => {
-            select("");
-            setAnswer(null);
+            action.clear();
+            record({});
             quiz.retry();
           }}
         />
+      )}
+      {confirm && (
+        <Sheet title="Finish this quiz?" close={() => ask(false)}>
+          <T>Unchecked answers earn no points. You can’t change them after finishing.</T>
+          <Btn
+            title="Review answers"
+            onPress={() => {
+              ask(false);
+              jump(first);
+            }}
+          />
+          <Btn title="Finish anyway" tone="white" onPress={finish} />
+        </Sheet>
       )}
     </Page>
   );

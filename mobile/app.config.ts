@@ -11,6 +11,10 @@ const config: ExpoConfig = {
   android: { package: "org.prakriti.explorer", blockedPermissions: ["android.permission.RECORD_AUDIO"] },
   plugins: [
     "expo-font",
+    [
+      "expo-audio",
+      { microphonePermission: false, recordAudioAndroid: false, enableBackgroundPlayback: false },
+    ],
     "expo-secure-store",
     [
       "expo-image-picker",

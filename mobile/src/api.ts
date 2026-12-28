@@ -3,15 +3,44 @@ import * as SecureStore from "expo-secure-store";
 import { useEffect, useState } from "react";
 
 export type Student = { id: string; name: string; username?: string; school?: string; grade?: string };
-export type Pack = { name: string; slug: string; description: string | null };
-export type Screen = "Ganga" | "Home" | "Quizzes" | "Observe" | "Journal" | "Map" | "Account" | "Check-in" | "Ranks";
+export type Pack = {
+  name: string;
+  slug: string;
+  description: string | null;
+  terrains?: { terrain: { name: string } }[];
+};
+export type Screen =
+  | "Games"
+  | "Echoes"
+  | "Ganga"
+  | "Home"
+  | "Quizzes"
+  | "Observe"
+  | "Journal"
+  | "Map"
+  | "Account"
+  | "Check-in"
+  | "Ranks";
 export type Go = (screen: Screen) => void;
-export type LocationFix = { lat: number; lng: number; accuracy: number };
-export type Cell = { lat: number; lng: number; count: number; byCategory?: Record<string, number> };
-export type Question = { id: string; text: string; options: { id: string; text: string }[] };
+export type LocationFix = { lat: number; lng: number; accuracy: number; altitude?: number | null };
+export type Cell = {
+  lat: number;
+  lng: number;
+  count: number;
+  byCategory?: Record<string, number>;
+  quizCount?: number;
+};
+export type Question = {
+  terrain?: { name: string } | null;
+  points?: number;
+  id: string;
+  text: string;
+  options: { id: string; text: string }[];
+};
 export type CheckIn = { status: "DONE" | "PENDING"; questions: Question[] };
-const base = (process.env.EXPO_PUBLIC_API_URL || "http://localhost:8080").replace(/\/$/, "");
 const native = Platform.OS !== "web";
+const apiUrl = process.env.EXPO_PUBLIC_API_URL || "http://localhost:8080";
+const base = (native ? apiUrl : process.env.EXPO_PUBLIC_WEB_API_URL || apiUrl).replace(/\/$/, "");
 const key = "prakriti.session";
 let expired: (() => void) | undefined;
 export function onExpiry(callback?: () => void) {
@@ -34,6 +63,13 @@ async function send(path: string, body?: unknown, login = false) {
       body: body ? JSON.stringify(body) : undefined,
       signal: controller.signal,
     });
+    if (response.headers.get("content-type")?.includes("text/html")) {
+      throw new Error(
+        __DEV__
+          ? `The server at ${base} returned HTML. Check the API URL in mobile/.env and use the backend port.`
+          : "Prakriti received an unexpected response. Please try again later.",
+      );
+    }
     const json = await response.json();
     if (!response.ok) {
       if (

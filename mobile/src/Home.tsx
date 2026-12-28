@@ -1,21 +1,14 @@
-import { useState } from "react";
+import { Collection, CollectionLink } from "./explorer/Collection";
+import { usePassport } from "./explorer/passport";
+import { useEffect, useState } from "react";
+import Svg, { Defs, LinearGradient, Stop, Rect } from "react-native-svg";
 import { Image, View, useWindowDimensions } from "react-native";
-import {
-  ArrowRight,
-  Camera,
-  ChevronRight,
-  Heart,
-  Leaf,
-  LogOut,
-  BookOpen,
-  Sparkles,
-  Trophy,
-  Waves,
-  type LucideIcon,
-} from "lucide-react-native";
-import { login, logout, type Student, type CheckIn, type Go, type Screen, useData } from "./api";
+import { ArrowRight, Camera, ChevronRight, Heart, Leaf, LogOut } from "lucide-react-native";
+import { login, logout, type Student, type CheckIn, type Go, useData } from "./api";
 import { Btn, ErrorText, Field, Hint, Motion, Page, T, Tap, Title, c, s, useAction } from "./ui";
-import { Forest } from "./Forest";
+import { type Entry, discoveryLabel } from "./Observe";
+import { QuizList } from "./Quiz";
+import { Games } from "./games/shared";
 
 export function Auth({ enter }: { enter: (u: Student) => void }) {
   const bannerHeight = Math.round((Math.min(useWindowDimensions().width, 560) - 40) / 1.65);
@@ -175,11 +168,9 @@ export function Account({ user, exit, draft }: { draft: boolean; user: Student; 
   const [confirmed, confirm] = useState(false);
   return (
     <Page>
+      <Collection name={user.name} />
       <Title>My account</Title>
       <View style={s.card}>
-        <T size={22} bold>
-          {user.name}
-        </T>
         {user.username && <T>@{user.username}</T>}
         {user.school && (
           <T>
@@ -210,35 +201,70 @@ export function Account({ user, exit, draft }: { draft: boolean; user: Student; 
   );
 }
 
-const activities: [Screen, string, string, LucideIcon, string][] = [
-  ["Quizzes", "Nature quizzes", "Play and earn points", Sparkles, "#FFEAC0"],
-  ["Ranks", "Leaderboard", "See your quiz scores", Trophy, "#FFE0CC"],
-];
-export function Home({ user, go, draft }: { user: Student; go: Go; draft: boolean }) {
-  const small = useWindowDimensions().width < 360;
+export function Home({
+  user,
+  go,
+  draft,
+  open,
+  viewPhoto,
+}: {
+  viewPhoto: (id: string) => void;
+  open: (id: string) => void;
+  user: Student;
+  go: Go;
+  draft: boolean;
+}) {
+  const width = Math.min(560, useWindowDimensions().width);
+  const small = width < 380;
   const check = useData<CheckIn>("check-in");
-  const entries = useData<{ id: string; imageUrl: string }[]>("observations");
+  const entries = useData<Entry[]>("observations");
+  const { award } = usePassport();
+  useEffect(() => {
+    if (entries.data?.length) award(["lens"], false);
+  }, [entries.data, award]);
   const packs = useData<unknown[]>("packs");
   return (
     <Page>
-      <View>
-        <Title>Hi, {user.name.split(" ")[0]}!</Title>
-        <Hint>What will you spot today?</Hint>
-      </View>
       <View
         style={{
-          borderRadius: 30,
+          marginTop: -10,
+          marginHorizontal: -20,
           overflow: "hidden",
-          minHeight: 207,
+          minHeight: 210,
           justifyContent: "center",
           padding: 18,
+          backgroundColor: "#eff9e6",
         }}
       >
-        <Forest side />
-        <View style={{ width: small ? "64%" : "55%", gap: 12, alignItems: "flex-start", paddingBottom: 18 }}>
-          <T size={small ? 21 : 24} bold>
-            {draft ? "Your discovery" : "Capture a\nwild find"}
-          </T>
+        <Image
+          source={require("../assets/games/river.jpg")}
+          style={{
+            position: "absolute",
+            right: -width * 0.025,
+            width: Math.max(width * 1.3, 525),
+            height: "100%",
+            top: 0,
+          }}
+          resizeMode="cover"
+        />
+        <Svg
+          pointerEvents="none"
+          style={{ position: "absolute", left: 0, top: 0 }}
+          width="100%"
+          height="100%"
+        >
+          <Defs>
+            <LinearGradient id="paper" x1="0%" y1="0%" x2="100%" y2="0%">
+              <Stop offset="0%" stopColor="#eff9e6" />
+              <Stop offset="40%" stopColor="#eff9e6" stopOpacity={0.9} />
+              <Stop offset="64%" stopColor="#eff9e6" stopOpacity={0} />
+            </LinearGradient>
+          </Defs>
+          <Rect width="100%" height="100%" fill="url(#paper)" />
+        </Svg>
+        <View style={{ width: "56%", alignItems: "flex-start", gap: 8 }}>
+          <Title>Hi, {user.name.split(" ")[0]}!</Title>
+          <T size={15}>What will you spot today?</T>
           {packs.data?.length === 0 ? (
             <T size={14}>Ask your teacher for a nature pack first.</T>
           ) : (
@@ -251,6 +277,7 @@ export function Home({ user, go, draft }: { user: Student; go: Go; draft: boolea
           )}
         </View>
       </View>
+      <CollectionLink open={() => go("Account")} />
       {check.data?.status === "PENDING" && check.data.questions.length > 0 && (
         <Tap style={[s.row, s.card, { backgroundColor: c.mint, padding: 15 }]} onPress={() => go("Check-in")}>
           <Heart color={c.green} size={26} />
@@ -262,63 +289,41 @@ export function Home({ user, go, draft }: { user: Student; go: Go; draft: boolea
         </Tap>
       )}
       {check.error && <Btn title="Retry check-in" onPress={check.retry} tone="mint" />}
-      <T size={21} bold>
-        Keep exploring
-      </T>
-      <Tap style={[s.row, s.card, { backgroundColor: c.blue, padding: 15 }]} onPress={() => go("Ganga")}>
-        <Waves size={27} color="#11687A" />
+      <Games go={go} />
+      <QuizList inline go={go} open={open} />
+      <Tap style={[s.row, { minHeight: 48 }]} onPress={() => go("Journal")}>
         <View style={s.grow}>
-          <T bold size={19}>Save the Ganga</T>
-          <Hint>Clean the river in 8 missions</Hint>
+          <Title>My journal</Title>
         </View>
-        <ChevronRight color={c.green} />
+        <T color={c.green} bold>
+          Open journal
+        </T>
+        <ChevronRight size={18} color={c.green} />
       </Tap>
-      <View style={[s.wrap, { justifyContent: "space-between", rowGap: 12 }]}>
-        {activities.map(([screen, title, caption, Icon, bg]) => (
-          <Tap
-            key={screen}
-            style={[s.card, { width: "48%", gap: 3, padding: 12, borderRadius: 21 }]}
-            onPress={() => go(screen)}
-          >
-            <View style={[s.row, { justifyContent: "space-between", marginBottom: 6 }]}>
-              <View style={[s.center, { backgroundColor: bg, height: 42, width: 42, borderRadius: 16 }]}>
-                <Icon size={25} color={c.ink} />
-              </View>
-              <ChevronRight size={18} color={c.muted} />
-            </View>
-            <T size={17} bold>
-              {title}
-            </T>
-            <Hint>{caption}</Hint>
-          </Tap>
-        ))}
-      </View>
-      <Tap style={[s.card, { gap: 10 }]} onPress={() => go("Journal")}>
-        <View style={s.row}>
-          <BookOpen size={24} color={c.green} />
-          <View style={s.grow}>
-            <T bold size={19}>
-              My journal
-            </T>
-          </View>
-          <ChevronRight size={20} color={c.muted} />
-        </View>
-        {entries.data?.length ? (
-          <View style={s.row}>
-            {entries.data.slice(0, 3).map((item) => (
+      {entries.error ? (
+        <Btn title="Retry journal" onPress={entries.retry} tone="mint" />
+      ) : entries.data?.length ? (
+        <View style={[s.wrap, { justifyContent: "space-between" }]}>
+          {entries.data.slice(0, 4).map((item) => (
+            <Tap
+              key={item.id}
+              label={"Open journal photo. " + discoveryLabel(item)}
+              onPress={() => viewPhoto(item.id)}
+              style={{ width: "48%", gap: 5 }}
+            >
               <Image
-                key={item.id}
                 source={{ uri: item.imageUrl }}
-                style={{ flex: 1, height: 94, borderRadius: 14, backgroundColor: c.mint }}
+                style={{ width: "100%", height: 110, borderRadius: 10 }}
               />
-            ))}
-          </View>
-        ) : (
-          <Hint>
-            {entries.data ? "Your first discovery will appear here." : "Revisit your photos and field notes."}
-          </Hint>
-        )}
-      </Tap>
+              <T bold size={14}>
+                {discoveryLabel(item)}
+              </T>
+            </Tap>
+          ))}
+        </View>
+      ) : (
+        <Hint>{entries.data ? "Your first discovery will appear here." : "Opening your journal…"}</Hint>
+      )}
     </Page>
   );
 }

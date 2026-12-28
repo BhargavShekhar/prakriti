@@ -75,11 +75,19 @@ export function LocationPicker({
             current !== run.current ||
             Date.now() - timestamp > 15000 ||
             coords.accuracy == null ||
+            ![coords.latitude, coords.longitude, coords.accuracy].every(Number.isFinite) ||
+            Math.abs(coords.latitude) > 90 ||
+            Math.abs(coords.longitude) > 180 ||
             coords.accuracy < 0
           )
             return;
           if (!best || coords.accuracy < best.accuracy) {
-            best = { lat: coords.latitude, lng: coords.longitude, accuracy: Math.ceil(coords.accuracy) };
+            best = {
+              altitude: coords.altitude,
+              lat: coords.latitude,
+              lng: coords.longitude,
+              accuracy: Math.ceil(coords.accuracy),
+            };
             setMessage("Best reading so far ±" + best.accuracy + " m");
           }
           if (best.accuracy <= 15) finish();

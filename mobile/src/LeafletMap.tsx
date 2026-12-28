@@ -37,11 +37,14 @@ export default function LeafletMap({ cells, embedded = false }: { cells: Cell[];
         referrerPolicy={embedded ? "no-referrer" : "strict-origin-when-cross-origin"}
         updateWhenIdle
       />
-      {cells.map(({ lat, lng, count, byCategory }) => {
+      {cells.map(({ lat, lng, count, byCategory, quizCount }, i) => {
         const key = lat + "," + lng;
-        const label = byCategory
-          ? count + (count === 1 ? " find" : " finds")
-          : count + (count === 1 ? " quiz" : " quizzes");
+        const label =
+          "Area " +
+          (i + 1) +
+          " · " +
+          (byCategory ? count + (count === 1 ? " find" : " finds") : "Quiz area") +
+          (quizCount ? " · " + quizCount + " quiz attempts" : "");
         const popup = (
           <Popup>
             <strong>{label}</strong>

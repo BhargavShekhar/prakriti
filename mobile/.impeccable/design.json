@@ -1,0 +1,366 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-28T09:20:56.869949+00:00",
+  "title": "Design System: Prakriti Mobile",
+  "extensions": {
+    "colorMeta": {
+      "green": {
+        "role": "primary",
+        "displayName": "Forest green",
+        "canonical": "#116B4D",
+        "tonalRamp": [
+          "oklch(15.0% 0.0143 167.3)",
+          "oklch(26.4% 0.0402 167.3)",
+          "oklch(37.9% 0.0670 167.3)",
+          "oklch(49.3% 0.0849 167.3)",
+          "oklch(60.7% 0.0893 167.3)",
+          "oklch(72.1% 0.0750 167.3)",
+          "oklch(83.6% 0.0456 167.3)",
+          "oklch(95.0% 0.0152 167.3)"
+        ]
+      },
+      "gold": {
+        "role": "secondary",
+        "displayName": "Sunny gold",
+        "canonical": "#FFCA49",
+        "tonalRamp": [
+          "oklch(15.0% 0.0236 85.3)",
+          "oklch(26.4% 0.0664 85.3)",
+          "oklch(37.9% 0.1107 85.3)",
+          "oklch(49.3% 0.1402 85.3)",
+          "oklch(60.7% 0.1476 85.3)",
+          "oklch(72.1% 0.1240 85.3)",
+          "oklch(83.6% 0.0753 85.3)",
+          "oklch(95.0% 0.0251 85.3)"
+        ]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Deep ink",
+        "canonical": "#133F32",
+        "tonalRamp": [
+          "oklch(15.0% 0.0077 178.3)",
+          "oklch(26.4% 0.0216 178.3)",
+          "oklch(37.9% 0.0360 178.3)",
+          "oklch(49.3% 0.0456 178.3)",
+          "oklch(60.7% 0.0480 178.3)",
+          "oklch(72.1% 0.0403 178.3)",
+          "oklch(83.6% 0.0245 178.3)",
+          "oklch(95.0% 0.0082 178.3)"
+        ]
+      },
+      "muted": {
+        "role": "neutral",
+        "displayName": "Muted ink",
+        "canonical": "#49665B",
+        "tonalRamp": [
+          "oklch(15.0% 0.0062 174.8)",
+          "oklch(26.4% 0.0175 174.8)",
+          "oklch(37.9% 0.0292 174.8)",
+          "oklch(49.3% 0.0369 174.8)",
+          "oklch(60.7% 0.0389 174.8)",
+          "oklch(72.1% 0.0327 174.8)",
+          "oklch(83.6% 0.0198 174.8)",
+          "oklch(95.0% 0.0066 174.8)"
+        ]
+      },
+      "cream": {
+        "role": "neutral",
+        "displayName": "Warm paper",
+        "canonical": "#FCFAF2",
+        "tonalRamp": [
+          "oklch(15.0% 0.0019 101.5)",
+          "oklch(26.4% 0.0054 101.5)",
+          "oklch(37.9% 0.0089 101.5)",
+          "oklch(49.3% 0.0113 101.5)",
+          "oklch(60.7% 0.0119 101.5)",
+          "oklch(72.1% 0.0100 101.5)",
+          "oklch(83.6% 0.0061 101.5)",
+          "oklch(95.0% 0.0020 101.5)"
+        ]
+      },
+      "line": {
+        "role": "neutral",
+        "displayName": "Pale green outline",
+        "canonical": "#DDE7DA",
+        "tonalRamp": [
+          "oklch(15.0% 0.0033 138.4)",
+          "oklch(26.4% 0.0092 138.4)",
+          "oklch(37.9% 0.0153 138.4)",
+          "oklch(49.3% 0.0194 138.4)",
+          "oklch(60.7% 0.0204 138.4)",
+          "oklch(72.1% 0.0171 138.4)",
+          "oklch(83.6% 0.0104 138.4)",
+          "oklch(95.0% 0.0035 138.4)"
+        ]
+      },
+      "white": {
+        "role": "neutral",
+        "displayName": "White",
+        "canonical": "#FFFFFF",
+        "tonalRamp": [
+          "oklch(15.0% 0.0000 0.0)",
+          "oklch(26.4% 0.0000 0.0)",
+          "oklch(37.9% 0.0000 0.0)",
+          "oklch(49.3% 0.0000 0.0)",
+          "oklch(60.7% 0.0000 0.0)",
+          "oklch(72.1% 0.0000 0.0)",
+          "oklch(83.6% 0.0000 0.0)",
+          "oklch(95.0% 0.0000 0.0)"
+        ]
+      },
+      "mint": {
+        "role": "secondary",
+        "displayName": "Mint",
+        "canonical": "#DAEFDE",
+        "tonalRamp": [
+          "oklch(15.0% 0.0058 142.7)",
+          "oklch(26.4% 0.0162 142.7)",
+          "oklch(37.9% 0.0270 142.7)",
+          "oklch(49.3% 0.0342 142.7)",
+          "oklch(60.7% 0.0360 142.7)",
+          "oklch(72.1% 0.0303 142.7)",
+          "oklch(83.6% 0.0184 142.7)",
+          "oklch(95.0% 0.0061 142.7)"
+        ]
+      },
+      "blue": {
+        "role": "secondary",
+        "displayName": "River blue",
+        "canonical": "#DDF1FB",
+        "tonalRamp": [
+          "oklch(15.0% 0.0040 229.1)",
+          "oklch(26.4% 0.0113 229.1)",
+          "oklch(37.9% 0.0188 229.1)",
+          "oklch(49.3% 0.0238 229.1)",
+          "oklch(60.7% 0.0251 229.1)",
+          "oklch(72.1% 0.0211 229.1)",
+          "oklch(83.6% 0.0128 229.1)",
+          "oklch(95.0% 0.0043 229.1)"
+        ]
+      },
+      "peach": {
+        "role": "secondary",
+        "displayName": "Peach",
+        "canonical": "#FFE6CB",
+        "tonalRamp": [
+          "oklch(15.0% 0.0072 69.4)",
+          "oklch(26.4% 0.0202 69.4)",
+          "oklch(37.9% 0.0337 69.4)",
+          "oklch(49.3% 0.0427 69.4)",
+          "oklch(60.7% 0.0449 69.4)",
+          "oklch(72.1% 0.0378 69.4)",
+          "oklch(83.6% 0.0229 69.4)",
+          "oklch(95.0% 0.0076 69.4)"
+        ]
+      },
+      "red": {
+        "role": "error",
+        "displayName": "Brick red",
+        "canonical": "#A73024",
+        "tonalRamp": [
+          "oklch(15.0% 0.0240 30.8)",
+          "oklch(26.4% 0.0676 30.8)",
+          "oklch(37.9% 0.1127 30.8)",
+          "oklch(49.3% 0.1428 30.8)",
+          "oklch(60.7% 0.1503 30.8)",
+          "oklch(72.1% 0.1262 30.8)",
+          "oklch(83.6% 0.0766 30.8)",
+          "oklch(95.0% 0.0255 30.8)"
+        ]
+      },
+      "forest": {
+        "displayName": "Forest canopy",
+        "canonical": "#103F32",
+        "role": "primary"
+      }
+    },
+    "typographyMeta": {
+      "title": {
+        "displayName": "Title",
+        "purpose": "Greetings and screen titles."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Home invitation and wordmark."
+      },
+      "question": {
+        "displayName": "Question",
+        "purpose": "Quiz prompts and section headings."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Instructions, field values and journal notes."
+      },
+      "button": {
+        "displayName": "Button",
+        "purpose": "Centered action labels."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Chips, field labels and discovery steps."
+      },
+      "hint": {
+        "displayName": "Hint",
+        "purpose": "Supporting instructions and photo details."
+      },
+      "tab": {
+        "displayName": "Tab",
+        "purpose": "Bottom navigation destinations."
+      }
+    },
+    "shadows": [],
+    "motion": [
+      {
+        "name": "entrance",
+        "value": "180ms",
+        "purpose": "Fade in the next screen."
+      },
+      {
+        "name": "progress",
+        "value": "290ms",
+        "purpose": "Fill mission progress from the left."
+      },
+      {
+        "name": "wave",
+        "value": "530ms",
+        "purpose": "Wave once when the explorer asks for a tip."
+      },
+      {
+        "name": "celebration",
+        "value": "420ms",
+        "purpose": "Stamp a newly earned patch into place."
+      },
+      {
+        "name": "press",
+        "value": "scale(0.97) opacity(0.82)",
+        "purpose": "Give immediate feedback while pressed."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "compact-home",
+        "value": "380px",
+        "purpose": "Hide the camera icon in the Home invitation on narrow phones."
+      },
+      {
+        "name": "frame-max",
+        "value": "560px",
+        "purpose": "Cap the centered app frame and the sign-in banner calculation."
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Green button",
+      "kind": "button",
+      "refersTo": "button-green",
+      "description": "Move to the next step in Observe.",
+      "html": "<button type=\"button\" class=\"ds-btn\"><span>Next</span></button>",
+      "css": ".ds-btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;box-sizing:border-box;min-height:52px;max-width:100%;border:none;border-bottom:3px solid #094936;padding:10px 14px;border-radius:18px;background:#116B4D;color:#FFFFFF;font:900 16px/21px Nunito,sans-serif;text-align:center} .ds-btn svg{flex-shrink:0} .ds-btn:hover:not(:disabled){cursor:pointer} .ds-btn:focus-visible{outline:3px solid #116B4D;outline-offset:2px} .ds-btn:active:not(:disabled){transform:scale(.97);opacity:.82} .ds-btn:disabled{opacity:.48}"
+    },
+    {
+      "name": "Gold button",
+      "kind": "button",
+      "refersTo": "button-gold",
+      "description": "Start a discovery from the forest scene.",
+      "html": "<button type=\"button\" class=\"ds-btn\"><svg aria-hidden=\"true\" width=\"21\" height=\"21\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M3 6h4l2-3h6l2 3h4q2 0 2 2v11q0 2-2 2H3q-2 0-2-2V8q0-2 2-2ZM16 13a4 4 0 1 1-8 0 4 4 0 1 1 8 0\"/></svg><span>Add photo</span></button>",
+      "css": ".ds-btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;box-sizing:border-box;min-height:52px;max-width:100%;border:none;border-bottom:3px solid #E99D29;padding:10px 14px;border-radius:18px;background:#FFCA49;color:#133F32;font:900 16px/21px Nunito,sans-serif;text-align:center} .ds-btn svg{flex-shrink:0} .ds-btn:hover:not(:disabled){cursor:pointer} .ds-btn:focus-visible{outline:3px solid #116B4D;outline-offset:2px} .ds-btn:active:not(:disabled){transform:scale(.97);opacity:.82} .ds-btn:disabled{opacity:.48}"
+    },
+    {
+      "name": "Mint button",
+      "kind": "button",
+      "refersTo": "button-mint",
+      "description": "Offer an alternative on the sign-in screen.",
+      "html": "<button type=\"button\" class=\"ds-btn\"><span>Create a student account</span></button>",
+      "css": ".ds-btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;box-sizing:border-box;min-height:52px;max-width:100%;border:none;border-bottom:3px solid #C6E3D0;padding:10px 14px;border-radius:18px;background:#DAEFDE;color:#133F32;font:900 16px/21px Nunito,sans-serif;text-align:center} .ds-btn svg{flex-shrink:0} .ds-btn:hover:not(:disabled){cursor:pointer} .ds-btn:focus-visible{outline:3px solid #116B4D;outline-offset:2px} .ds-btn:active:not(:disabled){transform:scale(.97);opacity:.82} .ds-btn:disabled{opacity:.48}"
+    },
+    {
+      "name": "White button",
+      "kind": "button",
+      "refersTo": "button-white",
+      "description": "Offer location sharing on a mint panel.",
+      "html": "<button type=\"button\" class=\"ds-btn\"><svg aria-hidden=\"true\" width=\"21\" height=\"21\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M12 2v4m0 12v4M2 12h4m12 0h4M20 12a8 8 0 1 1-16 0 8 8 0 1 1 16 0M14 12a2 2 0 1 1-4 0 2 2 0 1 1 4 0\"/></svg><span>Add current spot</span></button>",
+      "css": ".ds-btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;box-sizing:border-box;min-height:52px;max-width:100%;border:none;border-bottom:3px solid #C6E3D0;padding:10px 14px;border-radius:18px;background:#FFFFFF;color:#133F32;font:900 16px/21px Nunito,sans-serif;text-align:center} .ds-btn svg{flex-shrink:0} .ds-btn:hover:not(:disabled){cursor:pointer} .ds-btn:focus-visible{outline:3px solid #116B4D;outline-offset:2px} .ds-btn:active:not(:disabled){transform:scale(.97);opacity:.82} .ds-btn:disabled{opacity:.48}"
+    },
+    {
+      "name": "Field",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "Keep the prompt visible when the student types.",
+      "html": "<label class=\"ds-field\">Your best guess (optional)<input class=\"ds-input\" placeholder=\"Maybe a kingfisher?\"></label>",
+      "css": ".ds-field{display:grid;gap:5px;color:#133F32;font:900 14px/18px Nunito,sans-serif} .ds-input{box-sizing:border-box;width:100%;min-width:0;min-height:50px;padding:12px 16px;color:#133F32;background:#FFFFFF;border:1.25px solid #BBD1C6;border-radius:16px;font:600 16px/21px Nunito,sans-serif} .ds-input::placeholder{color:#657C75} .ds-input:hover{cursor:text} .ds-input:focus-visible{outline:3px solid #116B4D;outline-offset:2px} .ds-input:active{caret-color:#133F32} .ds-input[aria-invalid=true]{border-color:#A73024}"
+    },
+    {
+      "name": "Chip",
+      "kind": "chip",
+      "refersTo": "chip",
+      "description": "Offer a category for the photo.",
+      "html": "<button type=\"button\" class=\"ds-chip\" aria-pressed=\"false\">Bird</button>",
+      "css": ".ds-chip{display:inline-flex;align-items:center;gap:5px;box-sizing:border-box;min-height:44px;max-width:100%;padding:8px 13px;font:900 14px/18px Nunito,sans-serif;border-radius:16px;border:1px solid #DDE7DA;color:#133F32;background:#FFFFFF} .ds-chip:hover:not(:disabled){cursor:pointer} .ds-chip:focus-visible{outline:3px solid #116B4D;outline-offset:2px} .ds-chip:active:not(:disabled){transform:scale(.97);opacity:.82} .ds-chip:disabled{opacity:.48}"
+    },
+    {
+      "name": "Selected chip",
+      "kind": "chip",
+      "refersTo": "chip-selected",
+      "description": "Show a checked category.",
+      "html": "<button type=\"button\" class=\"ds-chip\" aria-pressed=\"true\"><svg aria-hidden=\"true\" width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M4 12l5 5L20 6\"/></svg>Bird</button>",
+      "css": ".ds-chip{display:inline-flex;align-items:center;gap:5px;box-sizing:border-box;min-height:44px;max-width:100%;padding:8px 13px;font:900 14px/18px Nunito,sans-serif;border-radius:16px;border:1px solid #116B4D;color:#FFFFFF;background:#116B4D} .ds-chip:hover:not(:disabled){cursor:pointer} .ds-chip:focus-visible{outline:3px solid #116B4D;outline-offset:2px} .ds-chip:active:not(:disabled){transform:scale(.97);opacity:.82} .ds-chip:disabled{opacity:.48}"
+    },
+    {
+      "name": "Journal card",
+      "kind": "card",
+      "refersTo": "card",
+      "description": "Invite a student to revisit their journal before their first save.",
+      "html": "<button type=\"button\" class=\"ds-card\"><span class=\"ds-row\"><svg aria-hidden=\"true\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M12 6Q8 2 2 4v15q6-2 10 2 4-4 10-2V4q-6-2-10 2v15\"/></svg><strong class=\"ds-title\">My journal</strong><svg aria-hidden=\"true\" width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M9 6l6 6-6 6\"/></svg></span>Your first discovery will appear here.</button>",
+      "css": ".ds-card{box-sizing:border-box;display:grid;width:100%;text-align:left;gap:10px;border:1px solid #DDE7DA;border-radius:24px;background:#FFFFFF;padding:18px;font:600 14px/18px Nunito,sans-serif;color:#49665B} .ds-row{display:flex;align-items:center;gap:10px;color:#116B4D} .ds-title{flex:1;font:900 19px/25px Nunito,sans-serif;color:#133F32} .ds-card:hover:not(:disabled){cursor:pointer} .ds-card:focus-visible{outline:3px solid #116B4D;outline-offset:2px} .ds-card:active:not(:disabled){transform:scale(.97);opacity:.82} .ds-card:disabled{opacity:.48}"
+    },
+    {
+      "name": "Explorer navigation",
+      "kind": "nav",
+      "refersTo": "navigation",
+      "description": "Keep the active destination distinct from the raised camera.",
+      "html": "<nav class=\"ds-nav\" aria-label=\"Explorer\"><button class=\"ds-tab\" type=\"button\" aria-current=\"page\"><span class=\"ds-icon\"><svg aria-hidden=\"true\" width=\"22\" height=\"22\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M3 10 12 3l9 7v10H15v-7H9v7H3Z\"/></svg></span>Home</button><button class=\"ds-tab\" type=\"button\"><span class=\"ds-icon\"><svg aria-hidden=\"true\" width=\"22\" height=\"22\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M10 4q1 9 8 9-7 1-8 9-1-8-8-9 7 0 8-9ZM19 2v6M16 5h6\"/></svg></span>Quizzes</button><button class=\"ds-tab\" type=\"button\"><span class=\"ds-icon ds-camera\"><svg aria-hidden=\"true\" width=\"26\" height=\"26\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M3 6h4l2-3h6l2 3h4q2 0 2 2v11q0 2-2 2H3q-2 0-2-2V8q0-2 2-2ZM16 13a4 4 0 1 1-8 0 4 4 0 1 1 8 0\"/></svg></span>Observe</button><button class=\"ds-tab\" type=\"button\"><span class=\"ds-icon\"><svg aria-hidden=\"true\" width=\"22\" height=\"22\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M2 5l7-3 6 3 7-3v17l-7 3-6-3-7 3ZM9 2v17M15 5v17\"/></svg></span>Map</button><button class=\"ds-tab\" type=\"button\"><span class=\"ds-icon\"><svg aria-hidden=\"true\" width=\"22\" height=\"22\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M12 6Q8 2 2 4v15q6-2 10 2 4-4 10-2V4q-6-2-10 2v15\"/></svg></span>Journal</button></nav>",
+      "css": ".ds-nav{display:flex;background:#103F32;border-top:1px solid #DDE7DA;padding:8px 5px} .ds-tab{min-width:0;display:flex;flex:1;align-items:center;justify-content:center;flex-direction:column;gap:3px;min-height:55px;padding:0;background:transparent;color:#FCFAF2;border:0;font:900 12px/16px Nunito,sans-serif} .ds-icon{display:grid;place-items:center;width:52px;height:33px;border-radius:20px} .ds-tab[aria-current]{color:#FFCA49;border-top:3px solid #FFCA49} .ds-camera{box-sizing:border-box;margin-top:-20px;width:54px;height:54px;border-radius:28px;border:3px solid #103F32;background:#FFCA49;color:#103F32} .ds-tab:hover:not(:disabled){cursor:pointer} .ds-tab:focus-visible{outline:3px solid #116B4D;outline-offset:2px} .ds-tab:active:not(:disabled){transform:scale(.97);opacity:.82} .ds-tab:disabled{opacity:.48}"
+    },
+    {
+      "name": "Discovery steps",
+      "kind": "custom",
+      "refersTo": "discovery-steps",
+      "description": "Show the Identify stage after a student has chosen a photo.",
+      "html": "<ol class=\"ds-steps\"><li class=\"ds-step\">1. Photo</li><li class=\"ds-step\" aria-current=\"step\">2. Identify</li><li class=\"ds-step\">3. Share</li></ol>",
+      "css": ".ds-steps{list-style:none;display:flex;gap:10px;margin:0;padding:0;font:900 14px/18px Nunito,sans-serif;color:#116B4D} .ds-step{flex:1} .ds-step::after{display:block;content:\"\";margin-top:6px;height:7px;border-radius:5px;background:#116B4D} .ds-step[aria-current]~.ds-step{color:#49665B} .ds-step[aria-current]~.ds-step::after{background:#DDE7DA}"
+    }
+  ],
+  "narrative": {
+    "northStar": "A pocket field guide",
+    "overview": "Warm paper, forest green and sunny gold frame a student’s discoveries. On Home, a red panda holds binoculars beside the invitation to add a photo. The gold camera in the bottom bar leads to the same task.\n\nOnce a student starts a discovery, their photograph takes the panda’s place. A small copy of the photo stays beside the identification prompt. In My journal, the photo fills the width of the entry above the student’s notes.",
+    "keyCharacteristics": [
+      "Illustrated habitats on Home and sign-in",
+      "Rounded controls with a solid lower edge on buttons",
+      "Short labels and visible checks for selected choices"
+    ],
+    "rules": [
+      {
+        "name": "The Answer Rule",
+        "body": "Keep a choice blue until it is checked. Then mark the correct choice with mint and a check, and explain the result in words.",
+        "section": "colors"
+      }
+    ],
+    "dos": [
+      "Do change Add photo to Continue discovery when a draft has a photo.",
+      "Do keep the optional location explanation beside the control that shares the spot.",
+      "Do pair quiz feedback with the correct answer in words or a visible check."
+    ],
+    "donts": [
+      "Don't use a green fill alone to show which chip is selected.",
+      "Don't hide the action label while a request is in progress.",
+      "Don't play the entrance, wave or stamp animations when reduced motion is enabled."
+    ]
+  },
+  "designMdFingerprint": {
+    "algorithm": "sha256",
+    "normalization": "lf-v1",
+    "digest": "c10a3aa8be9293be28c572a2f7c285692d1b286d6ebd4819b3eb13cbc0f3eb71"
+  }
+}

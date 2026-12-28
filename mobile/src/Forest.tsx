@@ -1,21 +1,56 @@
 import { View, StyleSheet } from "react-native";
 import Svg, { Circle, Ellipse, G, Path, Rect, Defs, LinearGradient, Stop } from "react-native-svg";
-import { Motion } from "./ui";
+import { Motion, useMotion } from "./ui";
+import { useEffect } from "react";
+import Animated, {
+  useAnimatedStyle,
+  useSharedValue,
+  withSequence,
+  withTiming,
+} from "react-native-reanimated";
 
-export function Panda({ size = 170 }: { size?: number }) {
+export function Panda({ size = 170, wave = -1 }: { size?: number; wave?: number }) {
+  const motion = useMotion();
+  const angle = useSharedValue(0);
+  useEffect(() => {
+    angle.value =
+      motion && wave >= 0
+        ? withSequence(
+            withTiming(-17, { duration: 130 }),
+            withTiming(12, { duration: 160 }),
+            withTiming(-9, { duration: 130 }),
+            withTiming(0, { duration: 110 }),
+          )
+        : 0;
+  }, [wave, angle, motion]);
+  const style = useAnimatedStyle(() => ({ transform: [{ rotate: angle.value + "deg" }] }));
+  return (
+    <View style={{ width: size, height: size }}>
+      <Animated.View
+        testID="guide-paw"
+        style={[StyleSheet.absoluteFill, { transformOrigin: "28% 77%" }, style]}
+      >
+        <Svg width={size} height={size} viewBox="0 0 180 180">
+          <Path
+            d="M58 127Q46 111 38 89Q31 76 22 81Q17 73 11 78Q5 80 8 88Q-2 94 9 109Q24 141 49 151"
+            fill="#61392F"
+          />
+          <Ellipse cx="21" cy="97" rx="8" ry="7" fill="#E88A70" />
+          {[10, 19, 29].map((x, i) => (
+            <Circle key={x} cx={x} cy={i === 1 ? 84 : 87} r="3" fill="#E88A70" />
+          ))}
+        </Svg>
+      </Animated.View>
+      <PandaBody size={size} />
+    </View>
+  );
+}
+function PandaBody({ size }: { size: number }) {
   return (
     <Svg width={size} height={size} viewBox="0 0 180 180">
       <Path d="M122 155Q165 151 155 127Q146 107 167 107Q180 106 178 135Q174 167 132 171" fill="#BE4D2B" />
       <Path d="M152 119L177 112L179 122L154 128M154 139L176 144L170 154L147 147" fill="#FFA34C" />
       <Ellipse cx="92" cy="148" rx="48" ry="40" fill="#753B2A" />
-      <Path
-        d="M58 127Q46 111 38 89Q31 76 22 81Q17 73 11 78Q5 80 8 88Q-2 94 9 109Q24 141 49 151"
-        fill="#61392F"
-      />
-      <Ellipse cx="21" cy="97" rx="8" ry="7" fill="#E88A70" />
-      {[10, 19, 29].map((x, i) => (
-        <Circle key={x} cx={x} cy={i === 1 ? 84 : 87} r="3" fill="#E88A70" />
-      ))}
       <Path d="M56 119Q95 131 134 119L125 143L103 141L81 160L64 141Z" fill="#FFBB2B" />
       <Path d="M111 140Q140 134 146 159Q126 161 111 140" fill="#FFD055" />
       <G transform="rotate(-6 94 78)">
@@ -134,7 +169,6 @@ export function Forest({ side = false }: { side?: boolean }) {
         ))}
       </Svg>
       <Motion
-        float
         style={{ position: "absolute", bottom: 3, ...(side ? { right: "1%" } : { alignSelf: "center" }) }}
       >
         <Panda size={side ? 142 : 185} />
