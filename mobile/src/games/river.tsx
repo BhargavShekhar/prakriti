@@ -1,10 +1,10 @@
-import { useEffect, useRef, useState, useEffectEvent, memo } from "react";
+import { useContext, useEffect, useRef, useState, useEffectEvent, memo } from "react";
 import { Image, View, Pressable, StyleSheet, useWindowDimensions } from "react-native";
 import { Map, Check } from "lucide-react-native";
 import { T, Tap, Hint, c, s, Btn, useMotion } from "../ui";
 import {
   activities,
-  animals,
+  visitorDelay,
   campaign,
   litter,
   drift,
@@ -13,9 +13,10 @@ import {
   missions,
   type Progress,
 } from "./campaign";
+import { Wildlife } from "./wildlife";
 import { Water } from "./water";
 import { Boat, VisitorBoat } from "./boats";
-import { Live, Sheet, Tool, type Cue } from "./shared";
+import { GameDisplay, Live, Sheet, Tool, type Cue } from "./shared";
 import { Sprite } from "./challenges";
 
 type Point = { x: number; y: number };
@@ -27,6 +28,7 @@ function limit(x: number, y: number) {
 type Visit = Point & { dir: number; age: number; site: ReturnType<typeof dropSite>; released: boolean };
 type Props = {
   start: Point;
+  restart: () => void;
   progress: Progress;
   game: ReturnType<typeof campaign>;
   paused: boolean;
@@ -55,29 +57,28 @@ const Debris = memo(function Debris({ scale, collected }: { scale: number; colle
     </>
   );
 });
-export function River({ start, game, progress, paused, enter, changeLitter, play }: Props) {
+export function River({ restart, start, game, progress, paused, enter, changeLitter, play }: Props) {
   const motion = useMotion();
   const [chart, show] = useState(false);
   const [message, say] = useState("");
   const [course, setCourse] = useState<number | null>(null);
-  const [width, setWidth] = useState(340);
-  const height = clamp(useWindowDimensions().height * 0.45, 280, 475);
-  const scale = Math.max(0.68, width / 1024);
+  const { fullscreen } = useContext(GameDisplay);
+  const preferredHeight = clamp(useWindowDimensions().height * 0.45, 280, 475);
+  const [{ width, height }, resize] = useState({ width: 340, height: preferredHeight });
+  const scale = Math.max(0.68, width / 1024, height / 1536);
   const [boat, draw] = useState({ ...start, angle: 0 });
   const target = useRef<Point | null>(null);
   const dock = missions.findIndex((m) => distance(m, boat) < 129);
   const afloat = drift.length - progress.collected.filter((id) => id >= driftBase).length;
   const left = clamp(boat.x * scale - width / 2 + (boat.x - 512) * 0.54 * scale, 0, 1024 * scale - width);
   const top = clamp(boat.y * scale - height / 2, 0, 1536 * scale - height);
-  const [school] = useState(() =>
-    animals.map((_, i) => ({
-      origin: start as Point,
-      end: limit(start.x + (Math.random() - 0.5) * 375, start.y + (Math.random() - 0.5) * (i ? 500 : 320)),
-      age: 0,
-      duration: 5 + i,
-    })),
-  );
-  const clock = useRef({ wait: 6 + Math.random() * 6, visitor: null as Visit | null, paddle: 0 });
+  const [firstWait] = useState(() => visitorDelay(true, game.water));
+  const clock = useRef({
+    wait: firstWait,
+    visitor: null as Visit | null,
+    paddle: 0,
+    seconds: 0,
+  });
   useEffect(() => {
     if (message) {
       const id = setTimeout(() => say(""), 3200);
@@ -116,16 +117,7 @@ export function River({ start, game, progress, paused, enter, changeLitter, play
         setCourse(null);
       }
     }
-    if (motion)
-      for (const [i, fish] of school.entries()) {
-        fish.age += dt;
-        if (fish.age >= fish.duration) {
-          fish.origin = fish.end;
-          fish.end = limit(p.x + (Math.random() - 0.5) * 375, p.y + (Math.random() - 0.5) * (i ? 500 : 320));
-          fish.age = 0;
-          fish.duration = Math.max(3, distance(fish.origin, fish.end) / (38 + 9 * i));
-        }
-      }
+    if (motion && game.wildlife) life.seconds += dt;
     const visitor = life.visitor;
     if (!visitor) {
       life.wait -= dt;
@@ -153,7 +145,7 @@ export function River({ start, game, progress, paused, enter, changeLitter, play
       }
       if (visitor.age >= 10) {
         life.visitor = null;
-        life.wait = 9 + Math.random() * 14 + 2 * Math.min(game.water, 4);
+        life.wait = visitorDelay(false, game.water);
       }
     }
     if (dest || visitor || life.visitor || (motion && game.wildlife)) draw({ ...p });
@@ -185,7 +177,7 @@ export function River({ start, game, progress, paused, enter, changeLitter, play
     setCourse(null);
     say("");
   }
-  const { visitor: v } = clock.current;
+  const { visitor: v, seconds } = clock.current;
   const toss = v ? clamp((v.age - 4.6) / 0.75, 0, 1) : 0;
   const site = game.stops[dock];
   const heading =
@@ -194,11 +186,19 @@ export function River({ start, game, progress, paused, enter, changeLitter, play
       : site
         ? site.name + (site.done ? " · Restored" : "")
         : "Explore the Ganga";
+  const startTasks = course === null && site && !site.done && (
+    <Btn title={site.fraction ? "Continue" : "Start tasks"} onPress={() => enter(dock, boat)} />
+  );
+  const litterCount = afloat ? afloat + " afloat" : "River clear";
   return (
     <>
       <View
-        style={{ height, overflow: "hidden", borderRadius: 14, backgroundColor: "#147779" }}
-        onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
+        testID="river-map"
+        style={[
+          { overflow: "hidden", backgroundColor: "#147779" },
+          fullscreen ? { flexGrow: 1, minHeight: 110 } : { height: preferredHeight, borderRadius: 14 },
+        ]}
+        onLayout={({ nativeEvent: { layout } }) => resize({ width: layout.width, height: layout.height })}
       >
         <View pointerEvents="none" style={{ position: "absolute", left: -left, top: -top }}>
           <Backdrop scale={scale} />
@@ -213,27 +213,9 @@ export function River({ start, game, progress, paused, enter, changeLitter, play
           >
             <Water overhead paused={paused || chart} />
           </View>
-          {animals.slice(0, game.wildlife).map((name, i) => {
-            const { origin, end, age, duration } = school[i];
-            const f = motion ? 0.5 - 0.5 * Math.cos((Math.PI * age) / duration) : 1;
-            const x = origin.x + (end.x - origin.x) * f,
-              y = origin.y + (end.y - origin.y) * f;
-            return (
-              <View
-                accessible
-                accessibilityLabel={name}
-                key={name}
-                style={{
-                  position: "absolute",
-                  left: x * scale - 23,
-                  top: y * scale - 23,
-                  transform: [{ scaleX: end.x > origin.x ? -1 : 1 }],
-                }}
-              >
-                <Sprite index={i + 6} size={46} />
-              </View>
-            );
-          })}
+          {game.wildlife > 0 && (
+            <Wildlife wildlife={game.wildlife} seconds={seconds} scale={scale} top={top} height={height} />
+          )}
           {v && (
             <View
               style={{
@@ -314,32 +296,50 @@ export function River({ start, game, progress, paused, enter, changeLitter, play
           );
         })}
       </View>
-      <View style={[s.row, { justifyContent: "space-between", flexWrap: "wrap" }]}>
+      <View
+        style={[
+          s.row,
+          { justifyContent: "space-between", flexWrap: "wrap" },
+          fullscreen && { paddingHorizontal: 10 },
+        ]}
+      >
         <Tool title="Set course" icon={Map} onPress={() => show(true)} />
-        <T bold size={15}>
-          {afloat ? afloat + " afloat" : "River clear"}
-        </T>
-      </View>
-      <View style={[s.row, { flexWrap: "wrap" }]}>
-        <View style={{ flexGrow: 1, flexBasis: 160 }}>
-          <View accessibilityLiveRegion="polite">
-            <T bold size={19}>
-              {heading}
-            </T>
-          </View>
-          <Live>
-            {message ||
-              (site && !site.done && course === null
-                ? "Complete three tasks and choose a river project."
-                : game.finished
-                  ? "Sail over new litter. Your projects stay restored."
-                  : "Sail over litter to collect it. Tap the water or set a course.")}
-          </Live>
-        </View>
-        {course === null && site && !site.done && (
-          <Btn title={site.fraction ? "Continue" : "Start tasks"} onPress={() => enter(dock, boat)} />
+        {fullscreen && (game.finished || startTasks) ? (
+          game.finished ? (
+            <Btn title="Play again" onPress={restart} />
+          ) : (
+            startTasks
+          )
+        ) : (
+          <T bold size={15}>
+            {litterCount}
+          </T>
         )}
       </View>
+      {fullscreen ? (
+        <View style={{ paddingHorizontal: 10 }}>
+          <Live>{message || heading + (startTasks || game.finished ? " · " + litterCount : "")}</Live>
+        </View>
+      ) : (
+        <View style={[s.row, { flexWrap: "wrap" }]}>
+          <View style={{ flexGrow: 1, flexBasis: 160 }}>
+            <View accessibilityLiveRegion="polite">
+              <T bold size={19}>
+                {heading}
+              </T>
+            </View>
+            <Live>
+              {message ||
+                (site && !site.done && course === null
+                  ? "Complete three tasks and choose a river project."
+                  : game.finished
+                    ? "Sail over new litter. Your projects stay restored."
+                    : "Sail over litter to collect it. Tap the water or set a course.")}
+            </Live>
+          </View>
+          {startTasks}
+        </View>
+      )}
       {chart && (
         <Sheet title="Set course" close={() => show(false)}>
           {game.stops.map((m, i) => (

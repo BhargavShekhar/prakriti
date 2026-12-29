@@ -112,3 +112,8 @@ export function dropSite(collected: number[], boat: { x: number; y: number }, ra
   const nearby = options.filter(site => site.distance < 215);
   return nearby.length ? nearby[Math.floor(random() * nearby.length)] : options[0];
 }
+
+// Seconds of active sailing. Water projects still extend the quiet time between visits.
+export function visitorDelay(first: boolean, water: number, random = Math.random) {
+  return first ? 18 + random() * 12 : 25 + random() * 20 + 2 * Math.min(water, 4);
+}

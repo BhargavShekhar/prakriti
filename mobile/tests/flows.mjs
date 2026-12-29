@@ -19,6 +19,22 @@ const page = await browser.newPage({
   reducedMotion: "reduce",
   hasTouch: true,
 });
+// Expo web creates detached audio elements, so track playback outside the DOM.
+await page.addInitScript(() => {
+  window.gameAudio = new Set();
+  const play = HTMLMediaElement.prototype.play;
+  HTMLMediaElement.prototype.play = function () {
+    window.gameAudio.add(this);
+    return play.call(this);
+  };
+});
+async function leaveGame() {
+  assert.ok(await page.evaluate(() => [...window.gameAudio].some((el) => el.loop && !el.paused)));
+  await click("All games");
+  await text("Echoes of the Mountains").waitFor();
+  await page.waitForFunction(() => [...window.gameAudio].every((el) => el.paused && !el.hasAttribute("src")));
+  await page.evaluate(() => window.gameAudio.clear());
+}
 const errors = [];
 page.on("pageerror", (e) => {
   errors.push(e.message);
@@ -135,6 +151,29 @@ async function snap(name) {
   await page.waitForTimeout(260);
   await page.screenshot({ path: path.join(process.env.FLOW_SHOTS, name + ".png") });
 }
+async function checkFullscreen(mapId) {
+  const map = page.getByTestId(mapId);
+  const normal = await map.boundingBox();
+  await button("Enter fullscreen").tap();
+  await button("Exit fullscreen").waitFor();
+  await page.waitForFunction(
+    ({ mapId, height }) => document.querySelector(`[data-testid="${mapId}"]`).getBoundingClientRect().height > height,
+    { mapId, height: normal.height },
+  );
+  await snap("fullscreen-" + mapId);
+  const outside = await page.getByRole("button").evaluateAll((buttons) =>
+    buttons.filter((button) => {
+      const rect = button.getBoundingClientRect();
+      return rect.left < -1 || rect.top < -1 || rect.right > innerWidth + 1 || rect.bottom > innerHeight + 1;
+    }).map((button) => button.ariaLabel || button.textContent),
+  );
+  assert.deepEqual(outside, [], "fullscreen controls fit inside the window");
+}
+async function exitFullscreen() {
+  await button("Exit fullscreen").tap();
+  await button("Enter fullscreen").waitFor();
+  await page.waitForFunction(() => !document.fullscreenElement);
+}
 async function checkWave(reduced) {
   const paw = page.getByTestId("guide-paw");
   await button(/Tap for another field tip/).tap();
@@ -174,15 +213,15 @@ async function drag(item, target) {
 }
 async function playTask(stage, task) {
   const { type, ids } = task;
-  await click("Hint");
+  await button("Hint").tap();
   await click("Back to the river");
   await snap(type);
   if (type === "clean" || type === "rush") {
     if (type === "rush") {
       await click("Start timer");
-      await click("Hint");
+      await button("Hint").tap();
       await click("Back to the river");
-      await click("Boat");
+      await button("Boat").tap();
       await click("Continue");
       await click("Untimed");
     }
@@ -345,11 +384,15 @@ try {
   await snap("walk");
   await button("Mute sound").tap();
   await button("Enable sound").tap();
-  await page.setViewportSize({ width: 320, height: 640 });
+  await page.setViewportSize({ width: 320, height: 568 });
   await snap("small-walk");
   const soundRect = await button("Mute sound").boundingBox();
   const pauseRect = await button("Pause").boundingBox();
   assert.equal(soundRect.y, pauseRect.y, "small phone toolbar stays on one line");
+  await checkFullscreen("meadow-map");
+  await button("Pause").tap();
+  await click("Resume walk");
+  await exitFullscreen();
   await page.setViewportSize({ width: 390, height: 844 });
   for (const [i, d] of discoveries.entries()) {
     await click("Field guide");
@@ -364,7 +407,7 @@ try {
   await click("Fern");
   await text("Our field page").waitFor();
   await snap("camp");
-  await click("All games");
+  await leaveGame();
   await click("Echoes of the Mountains");
   await click("Field guide");
   await text("My favourite was the fern.").waitFor();
@@ -377,6 +420,14 @@ try {
   await click("Save the Ganga");
   await text("Start tasks").waitFor();
   await snap("river");
+  await page.setViewportSize({ width: 320, height: 568 });
+  await checkFullscreen("river-map");
+  await click("Start tasks");
+  await button("Cutters").tap();
+  await exitFullscreen();
+  await text("Tap the green fishing nets. Use Gloves for loose litter.").waitFor();
+  await button("Boat").tap();
+  await page.setViewportSize({ width: 390, height: 844 });
   for (const [stage, mission] of missions.entries()) {
     if (stage) {
       await click("Set course");
@@ -385,6 +436,7 @@ try {
     if (stage === 3) await page.setViewportSize({ width: 320, height: 640 });
     if (stage === 4) await page.setViewportSize({ width: 768, height: 1024 });
     if (stage === 5) await page.setViewportSize({ width: 390, height: 844 });
+    if (stage === 3 || stage === 4) await checkFullscreen("river-map");
     await click("Start tasks");
     for (let i = 0; i < 3; i++) {
       const task = campaign(progress).stops[stage].current;
@@ -403,6 +455,7 @@ try {
     await click(mission[project]);
     await text("Saved").waitFor();
     assert.equal(progress.projects[stage], project);
+    if (stage === 3 || stage === 4) await exitFullscreen();
     console.log(mission.name + " passed");
   }
   await text("River Guardian!").waitFor();
@@ -419,7 +472,7 @@ try {
   await text("11 afloat").waitFor();
   await text("Saved").waitFor();
   assert.ok(progress.collected.includes(240));
-  await click("All games");
+  await leaveGame();
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await page.reload();
   await button("My account").tap();

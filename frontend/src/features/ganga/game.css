@@ -209,6 +209,8 @@
   position: absolute; bottom: 51px; white-space: nowrap; background: #fffdf3;
   border-radius: 13px; padding: 5px 12px;
 }
+.gg-marker[data-label="below"] span { top: 51px; bottom: auto; }
+.gg-marker[data-label="hidden"] span { display: none; }
 .gg-marker[data-near="true"] b, .gg-marker[data-near="true"] span, .gg-marker:hover b { background: #ffd04f; }
 .gg-marker[data-done="true"] b { background: #116747; color: white; border-color: white; }
 .gg-debris {
@@ -382,11 +384,23 @@
 .gg-examples img { width: 30px; }
 .gg-examples div > span { margin-left: auto; width: 44px; height: 44px; flex-shrink: 0; }
 .gg-school, .gg-visitor, .gg .gg-toss, .gg-swimmer { position: absolute; pointer-events: none; }
-.gg-swimmer { width: 68px; height: 68px; filter: drop-shadow(1px 6px 2px #03484255); }
-.gg-swimmer:first-child { width: 56px; height: 56px; }
-.gg-swimmer:nth-child(3) { width: 94px; height: 94px; }
-.gg-swimmer .gg-sprite { animation: gg-float 1.7s ease-in-out infinite alternate; }
-.gg-swimmer::after, .gg-visitor::after {
+.gg-school { inset: 0; }
+.gg-swimmer { left: 0; top: 0; overflow: visible; filter: drop-shadow(2px 4px 1px #063d5144); }
+.gg-swimmer .fish-spine { transform-origin: 50px 37px; transform: rotate(calc(10deg * var(--stroke))); }
+.gg-swimmer .fish-tail { transform-origin: 50px 59px; transform: rotate(calc(24deg * var(--stroke))); }
+.gg-swimmer :is(.front-left, .front-right) { transform-origin: 32px 39px; }
+.gg-swimmer :is(.rear-left, .rear-right) { transform-origin: 35px 70px; }
+.gg-swimmer .front-left { transform: rotate(calc(31deg * var(--stroke))); }
+.gg-swimmer .front-right { transform: rotate(calc(-31deg * var(--stroke))); }
+.gg-swimmer .rear-left { transform: rotate(calc(-19deg * var(--stroke))); }
+.gg-swimmer .rear-right { transform: rotate(calc(19deg * var(--stroke))); }
+.gg-swimmer .flukes { transform-origin: 50px 67px; transform: scaleY(calc(.89 + .18 * var(--stroke))); }
+.gg-swimmer .breath {
+  opacity: var(--surface);
+  transform-origin: 50px 26px;
+  transform: scale(calc(.76 + .45 * var(--surface)));
+}
+.gg-visitor::after {
   content: ""; position: absolute; inset: 62% -7% 1%; border-radius: 50%;
   border-bottom: 2px solid #dfffffc7;
   animation: gg-wake 2.5s ease-out infinite;
@@ -444,4 +458,63 @@
   .gg[data-playing=true] .gg-sort { width: 84px; }
   .gg-voyage { height: clamp(210px, 100svh - 382px, 330px); }
   .gg-dock { padding: 8px 0; }
+}
+
+.gg-tutorial { flex-wrap: wrap; }
+.gg-tutorial p { flex: 1 1 230px; }
+.gg-tutorial .gg-help { margin-left: auto; }
+.gg-header { flex-wrap: wrap; gap: 6px; }
+.gg.game-expanded > :is(.gg-voyage, .gg-scene) {
+  flex: 1 0 0;
+  height: auto;
+  border-radius: 0;
+  min-height: 180px;
+}
+.gg.game-expanded > .gg-scene { min-height: 310px; margin-top: 0; }
+.gg.game-expanded > .gg-clear { min-height: 135px; }
+.gg.game-expanded > :is(.gg-bar, .gg-task, .gg-decision, .gg-objective, .gg-instruction, .gg-log, p) {
+  margin: 0;
+  padding: 6px clamp(10px, 2vw, 24px);
+}
+.gg.game-expanded .gg-header h1 { font-size: 24px; }
+.gg.game-expanded .gg-bar { font-size: 14px; padding-top: 0; }
+.gg.game-expanded .gg-bar strong { margin-bottom: 3px; }
+.gg.game-expanded .gg-bar i { height: 6px; }
+.gg.game-expanded .gg-dock { flex-direction: row; align-items: center; }
+.gg.game-expanded .gg-dock h2 { font-size: 18px; }
+.gg.game-expanded .gg-dock p { margin: 0; font-size: 14px; }
+.gg.game-expanded .gg-log { font-size: 14px; }
+.gg.game-expanded .gg-wildlife div > span { width: 30px; height: 30px; }
+.gg.game-expanded .gg-next { display: none; }
+.gg.game-expanded .gg-ports { max-height: none; }
+@container (max-width: 800px) {
+  .gg.game-expanded .gg-log, .gg.game-expanded .gg-header h1 { display: none; }
+  .gg.game-expanded .gg-save { margin-left: 0; }
+  .gg.game-expanded .gg-header .gg-site-name { display: none; }
+  .gg.game-expanded .gg-sound { margin-left: 0; }
+  .gg.game-expanded .gg-task .gg-primary { flex-shrink: 1; }
+  .gg.game-expanded .gg-bar { gap: 12px; font-size: 13px; }
+}
+@container (max-width: 415px) {
+  .gg.game-expanded .gg-header .gg-save:not(:has(button)) {
+    position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%);
+  }
+  .gg.game-expanded .gg-header .gg-help svg, .gg-dock .gg-primary svg { display: none; }
+  .gg.game-expanded .gg-header .gg-help { padding-inline: 6px; }
+  .gg.game-expanded .gg-dock .gg-primary { min-width: 108px; padding-inline: 6px; }
+  .gg-tutorial p { display: none; }
+  .gg-tutorial .gg-help { margin-left: 0; }
+  .gg-tutorial { gap: 6px; }
+  .gg .gg-tools { flex-wrap: wrap; }
+  .gg .gg-toolbar { flex-wrap: wrap; }
+  .gg-toolbar .gg-tools { max-width: 100%; }
+}
+@media (max-height: 670px) {
+  .gg.game-expanded .gg-log { display: none; }
+  .gg:not(.game-expanded) .gg-dock { padding-block: 5px; }
+}
+@media (max-height: 475px) {
+  .gg.game-expanded .gg-bar { display: none; }
+  .gg.game-expanded .gg-dock p { font-size: 13px; }
+  .gg.game-expanded .gg-voyage { min-height: 140px; }
 }

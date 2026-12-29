@@ -1,5 +1,5 @@
 import { Trail, feedback } from "../explorer/motion";
-import { useEffect, useState } from "react";
+import { useContext, useEffect, useState } from "react";
 import { ImageBackground, ScrollView, View } from "react-native";
 import { CircleHelp, Droplet, Sprout } from "lucide-react-native";
 import { api } from "../api";
@@ -9,7 +9,7 @@ import { useCampaign } from "./use-campaign";
 import { River } from "./river";
 import { Challenge, Sprite } from "./challenges";
 import { tips } from "./tips";
-import { GameBar, Live, Sheet, Tool, ghats, useActive, useBack, useSound } from "./shared";
+import { GameDisplay, GameBar, Live, Sheet, Tool, ghats, useActive, useBack, useSound } from "./shared";
 
 const sync: Sync = (save) => api("ganga", save);
 const launch = { x: 421, y: 1156 };
@@ -19,6 +19,7 @@ const help = [
   "Finish three tasks at a stop and choose a project. Aim for four water and four habitat projects to bring wildlife back and reach 100% river health.",
 ];
 export function Ganga({ exit }: { exit: () => void }) {
+  const { fullscreen } = useContext(GameDisplay);
   const { progress, update, status, retry, changeLitter } = useCampaign(sync);
   const [stage, enter] = useState<number | null>(null);
   const [boat, anchor] = useState(launch);
@@ -57,6 +58,7 @@ export function Ganga({ exit }: { exit: () => void }) {
   const { water, habitat, wildlife, finished, health, completed } = game;
   const site = stage === null ? null : game.stops[stage];
   const task = site?.current;
+  const sailing = !site || site.done;
   const goal =
     finished && wildlife < 3
       ? "Try a different mix of projects next time."
@@ -67,6 +69,38 @@ export function Ganga({ exit }: { exit: () => void }) {
           : wildlife === 2
             ? "Dolphins need 4 habitat and 3 water projects."
             : "All three animals are back!";
+  const summary = (
+    <View style={{ marginTop: 6, borderTopWidth: 1, borderColor: c.line, paddingTop: 10, gap: 6 }}>
+      <T bold>
+        Water {Math.min(water, 4)}/4 · Habitat {Math.min(habitat, 4)}/4
+      </T>
+      <View style={[s.row, { flexWrap: "wrap" }]}>
+        {animals.map((name, i) => (
+          <View
+            key={name}
+            accessible
+            accessibilityLabel={name + (i < wildlife ? " returned" : " locked")}
+            style={{ opacity: i < wildlife ? 1 : 0.3 }}
+          >
+            <Sprite index={i + 6} />
+          </View>
+        ))}
+        <View style={{ flexGrow: 1, flexBasis: 132 }}>
+          <Hint>{goal}</Hint>
+        </View>
+      </View>
+    </View>
+  );
+  const helpButton = (sailing || task) && (
+    <Tool
+      title={task ? "Hint" : "How to play"}
+      dark={fullscreen}
+      compact={fullscreen}
+      icon={CircleHelp}
+      onPress={() => explain(true)}
+    />
+  );
+  const victory = health === 100 ? "River Guardian!" : "Eight stops restored!";
   return (
     <>
       <GameBar
@@ -80,6 +114,7 @@ export function Ganga({ exit }: { exit: () => void }) {
           if (!next) play("bell", true);
         }}
       >
+        {fullscreen && helpButton}
         {status === "error" ? (
           <Tool title="Not saved · Retry" dark onPress={retry} />
         ) : (
@@ -93,22 +128,32 @@ export function Ganga({ exit }: { exit: () => void }) {
       {site && !site.done && <Trail fraction={site.fraction} label={site.name + " tasks"} />}
       <ScrollView
         key={String(stage) + "-" + task?.step}
-        contentContainerStyle={{ padding: 14, gap: 10, paddingBottom: 36 }}
+        contentContainerStyle={
+          fullscreen
+            ? { flexGrow: 1, padding: sailing ? 0 : 10, gap: 6, paddingBottom: 8 }
+            : { padding: 14, gap: 10, paddingBottom: 36 }
+        }
       >
         {status === "conflict" && <Live>Another device saved first. We opened that save for you.</Live>}
-        <View style={[s.row, { flexWrap: "wrap" }]}>
-          <View style={{ flexGrow: 1, flexBasis: 160 }}>
-            <Title>{site ? site.name : "Save the Ganga"}</Title>
+        {(!fullscreen || (!sailing && !task)) && (
+          <View style={[s.row, { flexWrap: "wrap" }]}>
+            <View style={{ flexGrow: 1, flexBasis: 160 }}>
+              <Title>{site ? site.name : "Save the Ganga"}</Title>
+            </View>
+            {helpButton}
           </View>
-          {(!site || task) && (
-            <Tool title={task ? "Hint" : "How to play"} icon={CircleHelp} onPress={() => explain(true)} />
-          )}
-        </View>
-        {!site || site.done ? (
+        )}
+        {sailing ? (
           <>
-            <View style={[s.row, { justifyContent: "space-between", flexWrap: "wrap" }]}>
+            <View
+              style={[
+                s.row,
+                { justifyContent: "space-between", flexWrap: "wrap" },
+                fullscreen && { paddingHorizontal: 10, paddingTop: 6 },
+              ]}
+            >
               <T bold size={15}>
-                Stops restored {completed}/8
+                {fullscreen ? (finished ? victory : `Stops ${completed}/8`) : `Stops restored ${completed}/8`}
               </T>
               <T bold size={15}>
                 River health {health}%
@@ -124,6 +169,7 @@ export function Ganga({ exit }: { exit: () => void }) {
             {last && <Live>{last}</Live>}
             <River
               key={finished ? "complete" : "playing"}
+              restart={() => ask(true)}
               start={boat}
               game={game}
               progress={progress}
@@ -137,9 +183,9 @@ export function Ganga({ exit }: { exit: () => void }) {
               }}
               changeLitter={changeLitter}
             />
-            {finished && (
+            {finished && !fullscreen && (
               <>
-                <Title>{health === 100 ? "River Guardian!" : "Eight stops restored!"}</Title>
+                <Title>{victory}</Title>
                 <Live>
                   {"All 24 tasks complete. You brought back " +
                     wildlife +
@@ -171,16 +217,21 @@ export function Ganga({ exit }: { exit: () => void }) {
                 update(next);
               }}
             />
-            <Hint>
-              Next · {task.step < 2 ? activities[site.tasks[task.step + 1]] : "Choose a river project"}
-            </Hint>
+            {!fullscreen && (
+              <Hint>
+                Next · {task.step < 2 ? activities[site.tasks[task.step + 1]] : "Choose a river project"}
+              </Hint>
+            )}
           </>
         ) : (
           <>
             <ImageBackground
               source={ghats}
               imageStyle={{ borderRadius: 14 }}
-              style={{ height: 160, justifyContent: "flex-end", padding: 10 }}
+              style={[
+                { justifyContent: "flex-end", padding: 10 },
+                fullscreen ? { flexGrow: 1, minHeight: 85 } : { height: 160 },
+              ]}
             >
               <View style={s.row}>
                 {animals.slice(0, wildlife).map((a, i) => (
@@ -212,26 +263,7 @@ export function Ganga({ exit }: { exit: () => void }) {
             ))}
           </>
         )}
-        <View style={{ marginTop: 6, borderTopWidth: 1, borderColor: c.line, paddingTop: 10, gap: 6 }}>
-          <T bold>
-            Water {Math.min(water, 4)}/4 · Habitat {Math.min(habitat, 4)}/4
-          </T>
-          <View style={[s.row, { flexWrap: "wrap" }]}>
-            {animals.map((name, i) => (
-              <View
-                key={name}
-                accessible
-                accessibilityLabel={name + (i < wildlife ? " returned" : " locked")}
-                style={{ opacity: i < wildlife ? 1 : 0.3 }}
-              >
-                <Sprite index={i + 6} />
-              </View>
-            ))}
-            <View style={{ flexGrow: 1, flexBasis: 132 }}>
-              <Hint>{goal}</Hint>
-            </View>
-          </View>
-        </View>
+        {!fullscreen && summary}
       </ScrollView>
       {guide && (
         <Sheet title={task ? activities[task.type] : "How to play"} close={() => explain(false)}>
@@ -256,6 +288,7 @@ export function Ganga({ exit }: { exit: () => void }) {
             Wait for Saved before leaving. Unfinished puzzles and timed rounds restart when you return.
           </Hint>
           <Btn title="Back to the river" onPress={() => explain(false)} />
+          {fullscreen && summary}
         </Sheet>
       )}
       {confirm && (

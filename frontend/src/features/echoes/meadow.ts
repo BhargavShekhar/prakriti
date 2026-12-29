@@ -221,9 +221,10 @@ export function createMeadow(canvas: HTMLCanvasElement) {
   const flame = hearth(scene, camp[0], camp[1], 0);
   shade(...camp, 2.1, 1.65);
   const textures = fieldTextures();
+  const subjectSizes = [1.48, 1.54, 2.03, 1.32, 1.98, 1.4];
   const subjects = discoveries.map(({ point: [x, z], kind }, i) => {
     const [, , w, h] = frames[i];
-    const size = [1.48, 1.54, 2.03, 1.32, 1.98, 1.4][i];
+    const size = subjectSizes[i];
     const subject = new T.Sprite(
       new T.SpriteMaterial({ map: textures[i], depthWrite: false, depthTest: false, alphaTest: 0.06 }),
     );
@@ -329,8 +330,22 @@ export function createMeadow(canvas: HTMLCanvasElement) {
     if (target) ring.position.set(target[0], onBridge(...target) ? 0.27 : 0.065, target[1]);
     ring.scale.setScalar(1 + Math.sin(t * 5) * 0.09);
     subjects.forEach((s, i) => {
-      if (discoveries[i].kind === "Bird")
-        s.position.y = 0.55 + 0.12 * Math.max(0, Math.sin(t * 4 + i)) ** 10;
+      const subject = discoveries[i];
+      if (subject.kind === "Bird") {
+        // A brief hop between two perches, with a long rest between landings.
+        const interval = i === 0 ? 4.2 : 6.7;
+        const cycle = (t + i) % (2 * interval);
+        const flight = Math.min(1, (cycle % interval) / 0.34);
+        const side = cycle < interval ? 1 : -1;
+        s.position.y = 0.55 + 0.8 * flight * (1 - flight);
+        s.position.x = subject.point[0] + side * (flight - 0.5) * 0.22;
+        s.material.rotation = side * 0.08 * Math.sin(Math.PI * flight);
+      } else if (subject.kind === "Mammal") {
+        // Keep the feet planted while breathing and leaning in to investigate.
+        const alert = Math.max(0, Math.cos(t * 0.83 + i)) ** 6;
+        s.scale.y = subjectSizes[i] * (1 + 0.013 * Math.sin(t * 3 + i) + 0.035 * alert);
+        s.material.rotation = 0.042 * alert;
+      }
     });
     renderer.render(scene, camera);
     return {

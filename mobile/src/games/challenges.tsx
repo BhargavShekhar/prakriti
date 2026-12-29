@@ -1,6 +1,6 @@
 import { SortBins, SwipeTurtle } from "./gestures";
 import { feedback as pulse } from "../explorer/motion";
-import { useEffect, useState, type ReactNode } from "react";
+import { useContext, useEffect, useState, type ReactNode } from "react";
 import Animated, {
   cancelAnimation,
   useAnimatedStyle,
@@ -17,7 +17,7 @@ import { T, c, s, Btn, Tap, useMotion } from "../ui";
 import { litter, slots, type Task } from "./campaign";
 import { channel, flow, pipeBoard, signalCue, stepsBetween, turn } from "./puzzles";
 import { Water } from "./water";
-import { Tool, Live, ghats, type Cue } from "./shared";
+import { GameDisplay, Tool, Live, ghats, type Cue } from "./shared";
 
 type Props = {
   stage: number;
@@ -59,10 +59,16 @@ function Board({
   children: ReactNode;
   stage: number;
 }) {
+  const { fullscreen } = useContext(GameDisplay);
   return (
     <>
       <Live>{description}</Live>
-      <View style={{ borderRadius: 14, overflow: "hidden", backgroundColor: "#168e95" }}>
+      <View
+        style={[
+          { borderRadius: 14, overflow: "hidden", backgroundColor: "#168e95" },
+          fullscreen && { flexGrow: 1 },
+        ]}
+      >
         <Image source={ghats} style={{ ...StyleSheet.absoluteFill, width: "100%", height: "100%" }} />
         <View
           style={{
@@ -85,7 +91,7 @@ function Board({
             {count}
           </T>
         </View>
-        {children}
+        <View style={fullscreen && { flexGrow: 1, justifyContent: "center" }}>{children}</View>
       </View>
     </>
   );
@@ -114,6 +120,8 @@ function Cleanup(props: Props) {
   const { stage, task, collected, play, advance, water, paused } = props;
   const rescue = task.type === "rescue",
     timed = task.type === "rush";
+  const { fullscreen } = useContext(GameDisplay);
+  const [areaHeight, setAreaHeight] = useState(232);
   const [cut, choose] = useState(rescue);
   const [hint, say] = useState("");
   const [picked, pick] = useState<number[]>([]);
@@ -215,7 +223,10 @@ function Cleanup(props: Props) {
         />
       ))}
     >
-      <View style={[s.center, { height: 232 }]}>
+      <View
+        style={[s.center, fullscreen && !rescue ? { minHeight: 232, flexGrow: 1 } : { height: 232 }]}
+        onLayout={(e) => setAreaHeight(e.nativeEvent.layout.height)}
+      >
         {rescue && (
           <>
             <Sprite index={7} size={96} />
@@ -245,7 +256,7 @@ function Cleanup(props: Props) {
               style={{
                 position: "absolute",
                 left: (x + "%") as `${number}%`,
-                top: 32 + (y - 46) * 3.9,
+                top: 32 + ((y - 46) / 43) * (areaHeight - 64),
                 marginTop: -25,
                 marginLeft: -25,
               }}
@@ -459,7 +470,10 @@ function Grid({ stage, task, advance, play, water, paused }: Props) {
   const pipes = task.type === "pipes",
     trace = task.type === "trace";
   const cols = pipes ? 3 : trace ? 4 : 5;
-  const size = Math.min(72, Math.max(48, Math.floor((useWindowDimensions().width - 58) / cols) - 5));
+  const { fullscreen } = useContext(GameDisplay);
+  const { width } = useWindowDimensions();
+  const [gridWidth, setGridWidth] = useState(width - 28);
+  const size = Math.min(fullscreen ? 88 : 72, Math.floor((gridWidth - 5 * (cols - 1) - 8) / cols));
   const description = pipes
     ? "Rotate pipes clockwise. Connect the inlet on the left of row 2 to the filter on the right."
     : trace
@@ -504,7 +518,10 @@ function Grid({ stage, task, advance, play, water, paused }: Props) {
         )
       }
     >
-      <View style={[s.center, { gap: 5, paddingVertical: 18 }]}>
+      <View
+        style={[s.center, { gap: 5, paddingVertical: fullscreen ? 8 : 18 }]}
+        onLayout={(e) => setGridWidth(e.nativeEvent.layout.width)}
+      >
         {pipes && (
           <View
             style={[

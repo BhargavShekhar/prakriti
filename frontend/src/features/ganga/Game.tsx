@@ -9,6 +9,7 @@ import { Water } from "./Water";
 import { useCampaign } from "./use-campaign";
 import { useRiverSound } from "./sound";
 import "./game.css";
+import { useGameFullscreen } from "../use-game-fullscreen";
 
 const icons = {
   river: RiMistLine,
@@ -27,6 +28,7 @@ function Icon({ name }: { name: keyof typeof icons }) {
 const launch = { x: 421, y: 1156 };
 
 export function Game({ sync }: { sync: Sync }) {
+  const { frame, expanded, button } = useGameFullscreen();
   const { progress, status, update, retry, changeLitter } = useCampaign(sync);
   const { muted, failed, toggle, play } = useRiverSound();
   const [stage, setStage] = useState<number | null>(null);
@@ -64,7 +66,7 @@ export function Game({ sync }: { sync: Sync }) {
     play("bell");
   }
 
-  return <div className="gg" data-mission={stage} data-playing={!onRiver}>
+  return <div ref={frame} className={expanded ? "gg game-expanded" : "gg"} data-mission={stage} data-playing={!onRiver}>
     <div className="gg-header">
       {onRiver ? <h1><Icon name="river" />Save the Ganga</h1> :
         <button className="gg-back" onClick={() => { setStage(null); play("switch"); }}>← Boat</button>}
@@ -74,9 +76,11 @@ export function Game({ sync }: { sync: Sync }) {
         {status === "saving" && "Saving…"}
         {status === "error" && <button onClick={retry}>Not saved · Retry</button>}
       </span>
+      {expanded && onRiver && <Guide onPause={setPaused} />}
       <button className="gg-sound" onClick={toggle} title={soundLabel} aria-label={soundLabel}>
         <Icon name={muted || failed ? "mute" : "sound"} />
       </button>
+      {(expanded || !onRiver) && button}
     </div>
     {failed && <p role="alert">Sound unavailable. Tap the speaker to retry.</p>}
     {status === "conflict" && <p role="alert">Another device saved first. We opened that save for you.</p>}
@@ -93,12 +97,13 @@ export function Game({ sync }: { sync: Sync }) {
     </div>}
 
     {stage === null || !site || site.done ? <>
-      <div className="gg-tutorial">
+      {!expanded && <div className="gg-tutorial">
         <p>{finished ? "Watch for wildlife and keep the river clean as visitors pass." :
           completed === 0 ? "Tap the river to steer, or start at a numbered stop." :
           "Sail over litter to collect it. Choose a stop for tasks."}</p>
         <Guide onPause={setPaused} />
-      </div>
+        {button}
+      </div>}
       <River start={boat} progress={progress} game={game} paused={paused} play={play}
         changeLitter={changeLitter}
         enter={(index, point) => {

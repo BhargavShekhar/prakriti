@@ -1,6 +1,7 @@
 import { useEffect, useEffectEvent, useRef } from "react";
-import { animals, driftBase, dropSite } from "./campaign";
-import { Sprite } from "./Sprite";
+import { driftBase, dropSite, visitorDelay } from "./campaign";
+import { Swimmer } from "./Swimmer";
+import { swimming } from "./swimming";
 
 type Point = { x: number; y: number };
 type Props = {
@@ -26,13 +27,6 @@ function VisitorBoat() {
   </svg>;
 }
 
-function swimTarget(center: Point, index: number) {
-  return {
-    x: Math.max(301, Math.min(725, center.x + (Math.random() - .5) * 375)),
-    y: Math.max(65, Math.min(1470, center.y + (Math.random() - .5) * (index === 0 ? 320 : 500))),
-  };
-}
-
 export function RiverLife({ boat, wildlife, water, collected, paused, onDrop }: Props) {
   const school = useRef<HTMLDivElement>(null);
   const visitor = useRef<HTMLDivElement>(null);
@@ -42,14 +36,43 @@ export function RiverLife({ boat, wildlife, water, collected, paused, onDrop }: 
 
   useEffect(() => {
     const reduced = matchMedia("(prefers-reduced-motion: reduce)");
-    const swimmers = Array.from(school.current!.children, (node, i) => {
-      const origin = swimTarget(boat.current, i);
-      return { node: node as HTMLElement, origin, end: swimTarget(origin, i), age: 0, duration: 5 + i };
-    });
+    const swimmers = Array.from(school.current!.querySelectorAll("svg"), node => ({
+      node, offset: 0, side: 0, heading: null as number | null,
+    }));
+    let seconds = 0;
+    function swim(dt: number) {
+      seconds += dt;
+      swimming(wildlife, seconds).forEach((pose, i) => {
+        const { x, y, angle, kind, stroke, surface } = pose;
+        const fish = swimmers[i];
+        const { style } = fish.node;
+        const dx = x - boat.current.x, dy = y - boat.current.y;
+        const near = dt ? Math.max(0, 1 - Math.hypot(dx, dy) / 128) : 0;
+        let heading = angle;
+        if (kind === "fish") {
+          // Pick a side once per encounter. Dart around the hull and regroup more slowly.
+          if (!near) fish.side = 0;
+          else if (!fish.side) fish.side = dx > 0 ? 1 : -1;
+          const away = fish.side * near * 76;
+          const step = (away - fish.offset) * (1 - Math.exp(-dt * (near ? 5 : 1.6)));
+          fish.offset += step;
+          const course = Math.atan2(Math.sin(angle) + step / (dt * 50 || 1), Math.cos(angle));
+          const turn = course - (fish.heading ?? course);
+          heading = (fish.heading ?? course) + Math.atan2(Math.sin(turn), Math.cos(turn)) * Math.min(1, dt * 10);
+          fish.heading = heading;
+        }
+        const depth = kind === "dolphin" ? surface * (1 - near) : 1;
+        style.opacity = String(kind === "dolphin" ? .32 + .68 * depth : .93 - near * .5);
+        style.transform = `translate(${x + fish.offset}px,${y}px) translate(-50%,-50%) rotate(${heading}rad)`;
+        style.setProperty("--stroke", String(stroke));
+        if (kind === "dolphin") style.setProperty("--surface", String(depth));
+      });
+    }
+    swim(0);
     const canoe = visitor.current!;
     const parcel = item.current!;
     let visit: { x: number; y: number; site?: ReturnType<typeof dropSite>; dir: number; released: boolean } | null = null;
-    let wait = 6 + 6 * Math.random();
+    let wait = visitorDelay(true, 0);
     let elapsed = 0, frame = 0, previous = performance.now();
 
     function animate(now: number) {
@@ -60,19 +83,7 @@ export function RiverLife({ boat, wildlife, water, collected, paused, onDrop }: 
       const current = state();
       if (current.paused || document.hidden) return;
 
-      swimmers.forEach((fish, i) => {
-        if (!reduced.matches) fish.age += delta;
-        if (fish.age >= fish.duration) {
-          fish.origin = fish.end;
-          fish.end = swimTarget(boat.current, i);
-          fish.duration = Math.max(3, Math.hypot(fish.end.x - fish.origin.x, fish.end.y - fish.origin.y) / (38 + 9 * i));
-          fish.age = 0;
-        }
-        const t = .5 - .5 * Math.cos(Math.PI * fish.age / fish.duration);
-        const x = fish.origin.x + t * (fish.end.x - fish.origin.x);
-        const y = fish.origin.y + t * (fish.end.y - fish.origin.y);
-        fish.node.style.transform = `translate(${x}px,${y}px) translate(-50%,-50%) scaleX(${fish.end.x > fish.origin.x ? -1 : 1})`;
-      });
+      if (wildlife && !reduced.matches) swim(delta);
 
       if (!visit) {
         wait -= delta;
@@ -112,7 +123,7 @@ export function RiverLife({ boat, wildlife, water, collected, paused, onDrop }: 
       }
       if (elapsed >= 10) {
         visit = null;
-        wait = 9 + Math.random() * 14 + 2 * Math.min(current.water, 4);
+        wait = visitorDelay(false, current.water);
       }
     }
     frame = requestAnimationFrame(animate);
@@ -121,8 +132,7 @@ export function RiverLife({ boat, wildlife, water, collected, paused, onDrop }: 
 
   return <>
     <div ref={school} className="gg-school">
-      {animals.slice(0, wildlife).map((name, i) =>
-        <div key={name} role="img" aria-label={name} className="gg-swimmer"><Sprite index={i + 6} /></div>)}
+      {swimming(wildlife, 0).map(pose => <Swimmer key={pose.id} pose={pose} />)}
     </div>
     <div className="gg-visitor" ref={visitor} aria-hidden><VisitorBoat /></div>
     <div className="gg-toss gg-sprite" ref={item} aria-hidden />

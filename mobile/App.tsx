@@ -5,6 +5,7 @@ import { AccountPortrait } from "./src/explorer/Collection";
 import { useEffect, useState, useRef } from "react";
 import { BackHandler, View, StyleSheet, Platform, KeyboardAvoidingView, Text } from "react-native";
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
+import { NavigationBar } from "expo-navigation-bar";
 import { StatusBar } from "expo-status-bar";
 import { useFonts } from "expo-font";
 import { Nunito_600SemiBold } from "@expo-google-fonts/nunito/600SemiBold";
@@ -18,7 +19,7 @@ import { type Drafts, QuizList, Quiz, CheckInForm, Ranks } from "./src/Quiz";
 import { Discoveries } from "./src/Discoveries";
 import { Ganga } from "./src/games/ganga";
 import { Echoes } from "./src/games/echoes";
-import { Games } from "./src/games/shared";
+import { GameDisplay, Games } from "./src/games/shared";
 
 import { EBGaramond_700Bold } from "@expo-google-fonts/eb-garamond/700Bold";
 import Svg, { Path } from "react-native-svg";
@@ -253,6 +254,7 @@ export default function App() {
     NunitoBody: Nunito_600SemiBold,
     NunitoBlack: Nunito_900Black,
   });
+  const [fullscreen, setFullscreen] = useState(false);
   const [user, setUser] = useState<Student | null>();
   const [error, setError] = useState("");
   function restore() {
@@ -268,22 +270,25 @@ export default function App() {
     <GestureHandlerRootView style={s.grow}>
       <MotionProvider>
         <SafeAreaProvider style={{ backgroundColor: "#E0EBE4" }}>
-          <StatusBar style="dark" />
-          <SafeAreaView style={styles.frame}>
-            <KeyboardAvoidingView style={s.grow} behavior={Platform.OS === "ios" ? "padding" : undefined}>
-              {fontError ? (
-                <Text>Could not load the app fonts. Please reopen Prakriti.</Text>
-              ) : !fonts || user === undefined ? (
-                <Loading error={error} retry={restore} />
-              ) : user ? (
-                <PassportProvider key={user.id} user={user.id}>
-                  <Explorer user={user} exit={() => setUser(null)} />
-                </PassportProvider>
-              ) : (
-                <Auth enter={setUser} />
-              )}
-            </KeyboardAvoidingView>
-          </SafeAreaView>
+          <StatusBar style="dark" hidden={fullscreen} />
+          <NavigationBar hidden={fullscreen} style="dark" />
+          <GameDisplay.Provider value={{ fullscreen, setFullscreen }}>
+            <SafeAreaView style={[styles.frame, fullscreen && { maxWidth: "100%" }]}>
+              <KeyboardAvoidingView style={s.grow} behavior={Platform.OS === "ios" ? "padding" : undefined}>
+                {fontError ? (
+                  <Text>Could not load the app fonts. Please reopen Prakriti.</Text>
+                ) : !fonts || user === undefined ? (
+                  <Loading error={error} retry={restore} />
+                ) : user ? (
+                  <PassportProvider key={user.id} user={user.id}>
+                    <Explorer user={user} exit={() => setUser(null)} />
+                  </PassportProvider>
+                ) : (
+                  <Auth enter={setUser} />
+                )}
+              </KeyboardAvoidingView>
+            </SafeAreaView>
+          </GameDisplay.Provider>
         </SafeAreaProvider>
       </MotionProvider>
     </GestureHandlerRootView>

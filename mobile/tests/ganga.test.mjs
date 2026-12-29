@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { activities, campaign, finishProject, missions, newVoyage, restore, dropSite, drift, driftBase } from "../src/games/campaign.ts";
+import { activities, campaign, finishProject, missions, newVoyage, restore, dropSite, drift, driftBase, visitorDelay } from "../src/games/campaign.ts";
+import { swimming } from "../src/games/swimming.ts";
 import { channel, flow, pipeBoard, signalCue, stepsBetween, turn } from "../src/games/puzzles.ts";
 
 test("each buoy cue identifies the current signal even when a number repeats", () => {
@@ -100,4 +101,35 @@ test("visitor litter uses cleared positions without undoing restoration", () => 
   assert.equal(progress.collected.length, drift.length - 1);
   progress.collected.push(first.id);
   assert.equal(progress.collected.length, drift.length);
+});
+
+test("visitor boats wait longer after a pass and keep the water project bonus", () => {
+  assert.equal(visitorDelay(true, 0, () => 0), 18);
+  assert.equal(visitorDelay(true, 0, () => 1), 30);
+  assert.equal(visitorDelay(false, 0, () => 0), 25);
+  assert.equal(visitorDelay(false, 0, () => 1), 45);
+  assert.equal(visitorDelay(false, 4, () => 0), 33);
+  assert.equal(visitorDelay(false, 6, () => 0), 33);
+});
+
+test("river wildlife unlocks in order and faces along continuous underwater paths", () => {
+  const kinds = ["fish", "turtle", "dolphin"];
+  for (let level = 0; level <= 3; level++) {
+    assert.deepEqual(new Set(swimming(level, 0).map((p) => p.kind)), new Set(kinds.slice(0, level)));
+  }
+  for (let frame = 0; frame < 1200; frame++) {
+    const now = swimming(3, frame / 30);
+    const next = swimming(3, (frame + 1) / 30);
+    for (const p of now) {
+      assert.ok(p.x >= 297 && p.x <= 727);
+      if (p.y < -p.size / 2 || p.y > 1536 + p.size / 2) continue;
+      const dx = next[p.id].x - p.x;
+      const dy = next[p.id].y - p.y;
+      const distance = Math.hypot(dx, dy);
+      assert.ok(distance < 3);
+      assert.ok(dx * Math.sin(p.angle) - dy * Math.cos(p.angle) > 0.99 * distance);
+      if (p.kind === "turtle") assert.ok(Math.abs(p.x - 512) > 120);
+      if (p.kind === "dolphin") assert.ok(Math.abs(p.x - 512) < 80);
+    }
+  }
 });

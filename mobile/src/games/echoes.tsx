@@ -1,6 +1,6 @@
 import { fromWalk, usePassport } from "../explorer/passport";
 import { Trail, feedback } from "../explorer/motion";
-import { useEffect, useRef, useState } from "react";
+import { useContext, useEffect, useRef, useState } from "react";
 import {
   BackHandler,
   Image,
@@ -13,7 +13,7 @@ import {
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { BookOpen, Pause, Star, Check, Flame, Volume2, Footprints } from "lucide-react-native";
 import { T, Tap, c, s, Title, Hint, Btn, Loading, useMotion } from "../ui";
-import { finds, GameBar, Tool, Live, useSound, useActive, useBack } from "./shared";
+import { finds, GameBar, GameDisplay, Tool, Live, useSound, useActive, useBack } from "./shared";
 import {
   approach,
   camp,
@@ -232,7 +232,9 @@ function Outing({ initial, storage, exit }: { initial: FieldBook; storage: strin
     const timer = setInterval(() => sound.play(here.current[0] > 3 ? "kingfisher" : "magpie"), 15000);
     return () => clearInterval(timer);
   }, [active, scene, book.muted]);
-  const { height } = useWindowDimensions();
+  const { fullscreen } = useContext(GameDisplay);
+  const { height, width, fontScale } = useWindowDimensions();
+  const reading = scene === "question" || scene === "answer" || scene === "goodnight";
   const night = scene === "share" || scene === "goodnight";
   const current = scene === "goodnight" ? book.favorite! : index;
   return (
@@ -250,7 +252,13 @@ function Outing({ initial, storage, exit }: { initial: FieldBook; storage: strin
           if (!muted) sound.play("magpie", true);
         }}
       >
-        <Tool dark title="Field guide" icon={BookOpen} onPress={() => open("book")} />
+        <Tool
+          dark
+          compact={fullscreen || width < 370 || fontScale > 1.15}
+          title="Field guide"
+          icon={BookOpen}
+          onPress={() => open("book")}
+        />
         <Tool dark compact title="Pause" icon={Pause} onPress={() => open("pause")} />
       </GameBar>
       {failed && <Tool title="Couldn’t save · Retry" onPress={() => save()} />}
@@ -261,28 +269,37 @@ function Outing({ initial, storage, exit }: { initial: FieldBook; storage: strin
       />
       <ScrollView
         key={scene}
-        contentContainerStyle={{ flexGrow: 1, paddingBottom: 16 }}
+        contentContainerStyle={{ flexGrow: 1, paddingBottom: fullscreen ? 0 : 16 }}
         keyboardShouldPersistTaps="handled"
       >
-        <View style={[s.wrap, { justifyContent: "space-evenly", paddingVertical: 9 }]}>
-          {kinds.map((k) => (
-            <View
-              key={k}
-              style={[s.row, { gap: 3 }]}
-              accessible
-              accessibilityLabel={k + (found.has(k) ? ", seen" : ", still to find")}
-            >
-              {found.has(k) && <Check size={18} color={c.green} />}
-              <T bold size={15} color={found.has(k) ? c.green : c.muted}>
-                {k}
-              </T>
-            </View>
-          ))}
-        </View>
+        {(!fullscreen || scene === "walk") && (
+          <View style={[s.wrap, { justifyContent: "space-evenly", paddingVertical: fullscreen ? 4 : 9 }]}>
+            {kinds.map((k) => (
+              <View
+                key={k}
+                style={[s.row, { gap: 3 }]}
+                accessible
+                accessibilityLabel={k + (found.has(k) ? ", seen" : ", still to find")}
+              >
+                {found.has(k) && <Check size={18} color={c.green} />}
+                <T bold size={15} color={found.has(k) ? c.green : c.muted}>
+                  {k}
+                </T>
+              </View>
+            ))}
+          </View>
+        )}
         {!panel && (
           <Meadow
+            fill={fullscreen}
             height={
-              scene === "walk" ? Math.max(320, Math.min(height - 285, 575)) : Math.min(270, height * 0.3)
+              fullscreen
+                ? scene === "walk" || scene === "welcome"
+                  ? 140
+                  : 0
+                : scene === "walk"
+                  ? Math.max(320, Math.min(height - 285, 575))
+                  : Math.min(270, height * 0.3)
             }
             pose={pose}
             book={book}
@@ -293,7 +310,7 @@ function Outing({ initial, storage, exit }: { initial: FieldBook; storage: strin
             target={trip?.path.at(-1)}
           />
         )}
-        <View style={{ padding: 16, gap: 12 }}>
+        <View style={{ padding: fullscreen ? 10 : 16, gap: fullscreen ? 8 : 12 }}>
           {scene === "walk" && (
             <>
               {!!message && <Live>{message}</Live>}
@@ -322,7 +339,7 @@ function Outing({ initial, storage, exit }: { initial: FieldBook; storage: strin
                   onPress={() => open("book")}
                 />
               )}
-              <Hint>Devgarh · Tap dry ground to walk. Tap a star to visit a discovery.</Hint>
+              {!fullscreen && <Hint>Devgarh · Tap dry ground to walk. Tap a star to visit a discovery.</Hint>}
             </>
           )}
           {scene === "welcome" && (
@@ -336,13 +353,13 @@ function Outing({ initial, storage, exit }: { initial: FieldBook; storage: strin
               <Btn title="Let’s explore" onPress={walk} />
             </>
           )}
-          {(scene === "question" || scene === "answer" || scene === "goodnight") && (
+          {reading && (
             <>
               <View style={s.row}>
                 <Image
                   source={finds[current]}
                   resizeMode="contain"
-                  style={{ width: 92, height: 115 }}
+                  style={fullscreen ? { width: 68, height: 84 } : { width: 92, height: 115 }}
                   accessibilityLabel={discoveries[current].name}
                 />
                 <View style={s.grow}>
@@ -487,7 +504,8 @@ function Meadow({
   go,
   move,
   target,
-  height,
+  fill,
+  height: preferredHeight,
 }: {
   pose: { pos: Point; row: number; frame: number; mirror: boolean };
   book: FieldBook;
@@ -496,9 +514,10 @@ function Meadow({
   go: (i: number) => void;
   move: (p: Point) => void;
   target?: Point;
+  fill: boolean;
   height: number;
 }) {
-  const [width, set] = useState(360);
+  const [{ width, height }, set] = useState({ width: 360, height: preferredHeight });
   const k = Math.max(width / 14, height / 16),
     z = (k * 24) / Math.hypot(24, 23);
   const x0 = Math.max(width - 18 * k, Math.min(18 * k, width / 2 - pose.pos[0] * k));
@@ -509,8 +528,12 @@ function Meadow({
     h = (w * 176) / 124;
   return (
     <View
-      style={{ height, overflow: "hidden", backgroundColor: "#839a4c" }}
-      onLayout={(e) => set(e.nativeEvent.layout.width)}
+      testID="meadow-map"
+      style={[
+        { overflow: "hidden", backgroundColor: "#839a4c" },
+        fill ? { flexGrow: 1, minHeight: preferredHeight } : { height: preferredHeight },
+      ]}
+      onLayout={({ nativeEvent: { layout } }) => set({ width: layout.width, height: layout.height })}
     >
       <Image
         source={night ? require("../../assets/games/camp.jpg") : require("../../assets/games/meadow.jpg")}
@@ -588,7 +611,7 @@ function Meadow({
                     width: 48,
                     height: 48,
                     left: Math.max(0, Math.min(width - 48, x(p) - 24)),
-                    top: Math.max(0, y(p) - k * 1.7 - 46),
+                    top: Math.max(0, Math.min(height - 48, y(p) - k * 1.7 - 46)),
                   },
                 ]}
               >

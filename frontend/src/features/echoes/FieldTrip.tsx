@@ -21,6 +21,7 @@ import { discoveries, kinds, kindsSeen } from "./outing";
 import { FieldArt } from "../../components/field-art";
 import { fireStop, startTrip, type Trip, type Visit } from "./trip";
 import "./field.css";
+import { useGameFullscreen } from "../use-game-fullscreen";
 
 type Props = { game: Trip; state: Visit };
 function Sketch({ index }: { index: number }) {
@@ -243,7 +244,7 @@ function TripPanel({ game, state }: Props) {
   );
 }
 
-function TripToolbar({ game, state: { book } }: Props) {
+function TripToolbar({ game, state: { book }, fullscreen }: Props & { fullscreen: React.ReactNode }) {
   const found = kindsSeen(book);
   return (
     <div className="walk-toolbar">
@@ -276,6 +277,7 @@ function TripToolbar({ game, state: { book } }: Props) {
         <button aria-label="Pause" onClick={() => game.panel("pause")}>
           <RiPauseLine />
         </button>
+        {fullscreen}
       </nav>
     </div>
   );
@@ -333,6 +335,7 @@ function TripHUD({ game, state }: Props) {
 }
 
 export function FieldTrip({ user }: { user: string }) {
+  const { frame, expanded, button } = useGameFullscreen();
   const canvas = useRef<HTMLCanvasElement>(null);
   const [props, set] = useState<Props>();
   const [failed, fail] = useState(false);
@@ -357,8 +360,8 @@ export function FieldTrip({ user }: { user: string }) {
   }, [user]);
   const state = props?.state;
   return (
-    <div className="nature" data-view={state?.view}>
-      {props && <TripToolbar {...props} />}
+    <div ref={frame} className={expanded ? "nature game-expanded" : "nature"} data-view={state?.view}>
+      {props && <TripToolbar {...props} fullscreen={button} />}
       <div className="walk-window">
         <canvas
           tabIndex={0}

@@ -41,7 +41,7 @@ export function feedback(kind: "choose" | "step" | "award") {
         : Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
   void pulse.catch(() => {});
 }
-const enter = FadeIn.duration(180).easing(Easing.out(Easing.quad));
+const enter = FadeIn.duration(180).easing(Platform.OS === "web" ? Easing.linear : Easing.out(Easing.quad));
 export function Motion({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) {
   const enabled = useMotion();
   return (

@@ -12,6 +12,8 @@
       "distribution": "internal",
       "developmentClient": false,
       "autoIncrement": true,
+      "channel": "preview",
+      "environment": "preview",
       "android": {
         "buildType": "apk"
       },
@@ -21,6 +23,8 @@
     },
     "production": {
       "autoIncrement": true,
+      "channel": "production",
+      "environment": "production",
       "android": {
         "buildType": "app-bundle"
       },

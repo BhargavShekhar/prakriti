@@ -71,6 +71,8 @@ export function River({ start, progress, game, paused, play, changeLitter, enter
     const el = view.current!;
     const map = world.current!;
     const boat = hull.current!;
+    const markers = map.querySelectorAll<HTMLButtonElement>(".gg-marker");
+    let previousLeft = -1, previousTop = -1;
     const keys = new Set<string>();
     let frame = 0;
     let last = performance.now(), lastPaddle = 0, angle = 0;
@@ -78,7 +80,8 @@ export function River({ start, progress, game, paused, play, changeLitter, enter
     let wasMoving = false;
     let scale = 1, width = 0, height = 0;
     const resize = new ResizeObserver(() => {
-      scale = Math.max(.68, el.clientWidth / 1024);
+      scale = Math.max(.68, el.clientWidth / 1024, el.clientHeight / 1536);
+      previousLeft = -1;
       width = el.clientWidth / scale;
       height = el.clientHeight / scale;
     });
@@ -136,6 +139,22 @@ export function River({ start, progress, game, paused, play, changeLitter, enter
       // Keep both banks in view on desktop. Pan the narrow camera toward shore.
       const left = clamp(p.x - width / 2 + (p.x - 512) * .54, 0, 1024 - width);
       const top = clamp(p.y - height / 2, 0, 1536 - height);
+      // Keep whole stop buttons in view, clear of the course and litter controls.
+      if (left !== previousLeft || top !== previousTop) {
+        previousLeft = left;
+        previousTop = top;
+        markers.forEach((marker, i) => {
+          const x = missions[i].x - left, y = missions[i].y - top;
+          const inset = x * scale < 190 || (width - x) * scale < 150 ? 64 / scale : 0;
+          const visible = x >= 0 && x <= width && y >= 0 && y <= height && height > inset + 52;
+          marker.style.visibility = visible ? "visible" : "hidden";
+          if (!visible) return;
+          marker.style.left = left + clamp(x, 26, width - 26) + "px";
+          marker.style.top = top + clamp(y, inset + 26, height - 26) + "px";
+          marker.dataset.label = Math.min(x, width - x) < 85 ? "hidden" :
+            y > inset + 92 ? "above" : height - Math.max(y, inset + 26) > 92 ? "below" : "hidden";
+        });
+      }
       map.style.transform = `scale(${scale}) translate(${-left}px,${-top}px)`;
       boat.style.transform = `translate(${p.x - 44}px,${p.y - 54}px) rotate(${angle}rad)`;
       frame = requestAnimationFrame(animate);
@@ -192,7 +211,7 @@ export function River({ start, progress, game, paused, play, changeLitter, enter
             }} />
           {missions.map((m, i) => <button key={m.name} tabIndex={-1} className="gg-marker"
             data-near={dock === i} data-done={progress.projects[i] !== "open"}
-            style={{ left: m.x, top: m.y }}
+            aria-label={m.name}
             onClick={() => dock === i && progress.projects[i] === "open" ? enter(i, { ...position.current }) : sail(i)}>
             <span>{m.name}</span><b>{progress.projects[i] === "open" ? i + 1 : <RiCheckLine size={20} aria-label="Completed" />}</b>
           </button>)}

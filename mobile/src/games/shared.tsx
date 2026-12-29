@@ -1,7 +1,17 @@
-import { useEffect, useEffectEvent, useRef, useState, type ReactNode } from "react";
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useEffectEvent,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import {
   AppState,
   BackHandler,
+  useWindowDimensions,
   View,
   Modal,
   ScrollView,
@@ -13,7 +23,16 @@ import {
   StyleSheet,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { ArrowLeft, Volume2, VolumeX, Play, X, type LucideIcon } from "lucide-react-native";
+import {
+  ArrowLeft,
+  Volume2,
+  VolumeX,
+  Play,
+  X,
+  Maximize,
+  Minimize,
+  type LucideIcon,
+} from "lucide-react-native";
 import { createAudioPlayer } from "expo-audio";
 import { T, Tap, s, c, Title, Hint } from "../ui";
 import type { Go } from "../api";
@@ -39,17 +58,38 @@ const sounds = {
 };
 export type Cue = keyof typeof sounds;
 export function useSound(loop: "river" | "wind", muted: boolean, active: boolean) {
-  const players = useRef(new Map<Cue, ReturnType<typeof createAudioPlayer>>());
+  const players = useRef<Map<Cue, ReturnType<typeof createAudioPlayer>> | null>(null);
   const [failed, fail] = useState(false);
   const started = useRef(false);
+  useLayoutEffect(() => {
+    const pool = new Map<Cue, ReturnType<typeof createAudioPlayer>>();
+    players.current = pool;
+    return () => {
+      // Block queued game callbacks before tearing down the native players.
+      players.current = null;
+      for (const player of pool.values()) {
+        try {
+          player.pause();
+        } catch {
+          // A failed player still needs to be released.
+        }
+        try {
+          player.release();
+        } catch {
+          // Keep shutting down the remaining players.
+        }
+      }
+    };
+  }, []);
   function play(cue?: Cue, force = false) {
-    if (!active || (!force && (muted || failed))) return;
+    const pool = players.current;
+    if (!pool || !active || (!force && (muted || failed))) return;
     try {
       const get = (key: Cue) => {
-        let p = players.current.get(key);
+        let p = pool.get(key);
         if (!p) {
           p = createAudioPlayer(sounds[key]);
-          players.current.set(key, p);
+          pool.set(key, p);
         }
         return p;
       };
@@ -71,16 +111,9 @@ export function useSound(loop: "river" | "wind", muted: boolean, active: boolean
   }
   useEffect(() => {
     if (!active || muted || failed) {
-      players.current.forEach((p) => p.pause());
+      players.current?.forEach((p) => p.pause());
     } else if (started.current) play();
   }, [active, muted, failed]);
-  useEffect(
-    () => () => {
-      players.current.forEach((p) => p.remove());
-      players.current.clear();
-    },
-    [],
-  );
   return { play, failed };
 }
 export function useActive() {
@@ -162,6 +195,8 @@ export function Tool({
     </Pressable>
   );
 }
+export const GameDisplay = createContext({ fullscreen: false, setFullscreen: (_value: boolean) => {} });
+
 export function GameBar({
   back,
   backLabel = "All games",
@@ -177,6 +212,30 @@ export function GameBar({
   toggle: () => void;
   children?: ReactNode;
 }) {
+  const { fullscreen, setFullscreen } = useContext(GameDisplay);
+  const { width, fontScale } = useWindowDimensions();
+  const compact = fullscreen || width < 370 || fontScale > 1.15;
+  // Keep the game mounted while resizing. Restore the app frame on every exit path.
+  useLayoutEffect(() => () => setFullscreen(false), [setFullscreen]);
+  useEffect(() => {
+    if (Platform.OS !== "web" || !fullscreen) return;
+    const sync = () => {
+      if (!document.fullscreenElement) setFullscreen(false);
+    };
+    document.addEventListener("fullscreenchange", sync);
+    return () => {
+      document.removeEventListener("fullscreenchange", sync);
+      if (document.fullscreenElement === document.documentElement)
+        void document.exitFullscreen().catch(() => {});
+    };
+  }, [fullscreen, setFullscreen]);
+  function resize() {
+    if (!fullscreen && Platform.OS === "web" && document.fullscreenEnabled) {
+      // Embedded browsers can deny the request. The expanded in-app view still works.
+      void document.documentElement.requestFullscreen().catch(() => {});
+    }
+    setFullscreen(!fullscreen);
+  }
   return (
     <View
       style={[
@@ -190,14 +249,21 @@ export function GameBar({
         },
       ]}
     >
-      <Tool title={backLabel} icon={ArrowLeft} onPress={back} dark />
+      <Tool title={backLabel} icon={ArrowLeft} onPress={back} dark compact={compact} />
       {children}
       <Tool
         title={failed ? "Retry sound" : muted ? "Enable sound" : "Mute sound"}
         icon={muted || failed ? VolumeX : Volume2}
         onPress={toggle}
         dark
-        compact={!failed}
+        compact={!failed || compact}
+      />
+      <Tool
+        title={fullscreen ? "Exit fullscreen" : "Enter fullscreen"}
+        icon={fullscreen ? Minimize : Maximize}
+        onPress={resize}
+        dark
+        compact
       />
     </View>
   );
