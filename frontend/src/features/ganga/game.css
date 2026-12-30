@@ -34,7 +34,6 @@
 .gg button:hover { background-color: var(--mint); }
 .gg button:focus-visible { outline: 3px solid #154835; outline-offset: 2px; }
 .gg svg { flex-shrink: 0; }
-.gg-loading { min-height: 280px; display: grid; justify-items: center; align-content: center; gap: 12px; }
 .gg-header, .gg-header h1, .gg-bar, .gg-save, .gg-count, .gg-task, .gg-tools,
 .gg-log, .gg-log div, .gg-objective h2, .gg-decision > div {
   display: flex;

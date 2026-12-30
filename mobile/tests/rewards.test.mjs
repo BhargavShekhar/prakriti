@@ -44,6 +44,7 @@ test("Mountain badges need distinct groups, a valid favourite or six sightings",
   assert.deepEqual(read([0, 1, 2]), ["peak"]);
   assert.deepEqual(read([0, 1, 2], 0), ["peak", "fire"]);
   assert.deepEqual(read([0, 1, 2, 3, 4, 5]), ["peak", "wing"]);
+  assert.deepEqual(read([0, 1, 2, 3, 4, 5, 6, 8, 10]), ["peak", "wing"]);
   assert.deepEqual(read([0, 1, 2, 3, 4, 4]), []);
 });
 test("All river project combinations preserve exact habitat and balance requirements", () => {

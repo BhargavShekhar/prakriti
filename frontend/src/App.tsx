@@ -10,6 +10,7 @@ import { LeaderboardPage } from "./features/leaderboard/pages/leaderboard-page";
 import { ObservePage } from "./features/observe/pages/observe-page";
 import { JournalPage } from "./features/observe/pages/journal-page";
 import { CheckInPage } from "./features/checkin/pages/check-in-page";
+import { GameLoading } from "./features/GameLoading";
 const EchoesPage = lazy(() => import("./features/echoes/EchoesPage"));
 const GangaPage = lazy(() => import("./features/ganga/GangaPage"));
 const AdminPage = lazy(() => import("./features/admin/admin-page").then((m) => ({ default: m.AdminPage })));
@@ -28,7 +29,7 @@ function App() {
         <Route
           path="/echoes"
           element={
-            <Suspense fallback={<p role="status">Entering Devgarh…</p>}>
+            <Suspense fallback={<GameLoading />}>
               <EchoesPage />
             </Suspense>
           }
@@ -45,7 +46,7 @@ function App() {
         <Route
           path="/save-the-ganga"
           element={
-            <Suspense fallback={<p role="status">Opening the river…</p>}>
+            <Suspense fallback={<GameLoading river />}>
               <GangaPage />
             </Suspense>
           }

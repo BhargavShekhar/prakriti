@@ -11,7 +11,7 @@ export function useGameFullscreen() {
     if (!expanded) return;
     const changed = () => setExpanded(document.fullscreenElement === frame.current);
     function escape(event: KeyboardEvent) {
-      if (event.key !== "Escape" || frame.current?.querySelector("dialog[open]")) return;
+      if (event.key !== "Escape" || frame.current?.querySelector("dialog[open], [data-conversation]")) return;
       event.stopPropagation();
       if (!document.fullscreenElement) setExpanded(false);
     }

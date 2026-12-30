@@ -1,8 +1,10 @@
+import Svg, { Rect, Path, Ellipse, Polyline, Text as MapText, Circle } from "react-native-svg";
 import { fromWalk, usePassport } from "../explorer/passport";
 import { Trail, feedback } from "../explorer/motion";
-import { useContext, useEffect, useRef, useState } from "react";
+import { type ReactNode, useContext, useEffect, useRef, useState } from "react";
 import {
   BackHandler,
+  Platform,
   Image,
   Pressable,
   View,
@@ -11,17 +13,44 @@ import {
   useWindowDimensions,
 } from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { BookOpen, Pause, Star, Check, Flame, Volume2, Footprints } from "lucide-react-native";
-import { T, Tap, c, s, Title, Hint, Btn, Loading, useMotion } from "../ui";
-import { finds, GameBar, GameDisplay, Tool, Live, useSound, useActive, useBack } from "./shared";
 import {
+  X,
+  BookOpen,
+  MessageCircle,
+  Pause,
+  Star,
+  Check,
+  Flame,
+  Volume2,
+  Footprints,
+} from "lucide-react-native";
+import { T, Tap, c, s, Title, Hint, Btn, Loading, useMotion } from "../ui";
+import { GameCover } from "./game-cover";
+import { GuideActor, Portrait, ValleySubject, TrailLife } from "./valley-art";
+import { GameBar, GameDisplay, Tool, Live, useSound, useActive, useBack } from "./shared";
+import {
+  villagers,resident,mapStops,objective,panels,friends,lanternReady,meetGuide,recordSighting,welcome,finale,panelNote,
+  riverLine,
+  regions,
+  trees,
+  trails,
+  stream,
+  bridges,
   approach,
-  camp,
+  story,
+  campStory,
+  guides,
+  guideFacing,
+  destinations,
+  stops as points,
+  nearbyStop,
   discoveries,
   distance,
   freshBook,
   kinds,
   kindsSeen,
+  blockedHint,
+  clearLine,
   land,
   onBridge,
   openBook,
@@ -30,10 +59,20 @@ import {
   type Point,
 } from "./outing";
 
-type Scene = "welcome" | "walk" | "book" | "pause" | "reset" | "question" | "answer" | "share" | "goodnight";
-const points = [...discoveries.map((d) => d.point), camp];
-const fire = discoveries.length;
-const label = (i: number) => (i === fire ? "Campfire" : discoveries[i].name);
+type Scene =
+  | "lantern" | "story"
+  | "chat"
+  | "welcome"
+  | "walk"
+  | "book"
+  | "pause"
+  | "reset"
+  | "question"
+  | "answer"
+  | "share"
+  | "goodnight";
+const fire = destinations.length;
+const label = (i: number) => (i === fire ? "Campfire" : destinations[i].name);
 const calls = ["magpie", "plant", "goral", "kingfisher", "plant", "marmot"] as const;
 
 export function Echoes({ user, exit }: { user: string; exit: () => void }) {
@@ -67,13 +106,17 @@ export function Echoes({ user, exit }: { user: string; exit: () => void }) {
     return (
       <>
         <Tool title="All games" onPress={exit} />
-        <Loading
-          error={error}
-          retry={() => {
-            fail("");
-            retry(attempt + 1);
-          }}
-        />
+        {!error ? (
+          <GameCover />
+        ) : (
+          <Loading
+            error={error}
+            retry={() => {
+              fail("");
+              retry(attempt + 1);
+            }}
+          />
+        )}
       </>
     );
   return <Outing key={storage} storage={storage} initial={initial} exit={exit} />;
@@ -83,6 +126,7 @@ function Outing({ initial, storage, exit }: { initial: FieldBook; storage: strin
   const { award } = usePassport();
   useEffect(() => award(fromWalk(initial), false), [initial, award]);
   const [book, setBook] = useState(initial);
+  const [neighbours]=useState(()=>villagers.map((_,i)=>resident(i)));
   const [scene, show] = useState<Scene>(book.started ? "walk" : "welcome");
   const [index, select] = useState(0);
   const [correct, mark] = useState(true);
@@ -96,9 +140,11 @@ function Outing({ initial, storage, exit }: { initial: FieldBook; storage: strin
   const here = useRef(book.pos);
   const serial = useRef(0);
   const item = discoveries[index];
+  const guide = guides[index - discoveries.length];
+  const [topic, choose] = useState<number | null>(null);
   const found = kindsSeen(book),
     ready = found.size === 3;
-  const near = points.findIndex((p) => distance(p, pose.pos) < 2.14);
+  const near = nearbyStop(pose.pos);
   const panel = scene === "book" || scene === "pause" || scene === "reset";
   function save(patch: Partial<FieldBook> = {}) {
     const next = { ...book, pos: here.current, ...patch };
@@ -126,21 +172,33 @@ function Outing({ initial, storage, exit }: { initial: FieldBook; storage: strin
     sound.play("reply");
     open("walk", { started: true });
   }
+  function skip() {
+    if(scene==="question") open("walk",{...recordSighting(book,index),started:true});
+    else walk();
+  }
   function back() {
     if (scene === "reset") open("pause");
     else if (scene === "walk" || scene === "welcome") {
       save();
       exit();
-    } else walk();
+    } else skip();
   }
   useBack(back);
   function visit(i: number) {
+    paint((p) => ({ ...p, row: 2, mirror: points[i][0] < here.current[0] }));
     if (i === fire) {
       sound.play("fire");
       open("share", { started: true });
       return;
     }
-    sound.play(calls[i]);
+    if (i >= discoveries.length) {
+      sound.play("reply");
+      select(i);
+      choose(null);
+      open("chat", { ...meetGuide({...book,pos:here.current},i), started: true });
+      return;
+    }
+    sound.play(calls[i] ?? "reply");
     select(i);
     mark(true);
     open(book.seen.includes(i) ? "answer" : "question", { started: true });
@@ -148,10 +206,12 @@ function Outing({ initial, storage, exit }: { initial: FieldBook; storage: strin
   function move(to: Point, stop?: number) {
     const path = walkPath(here.current, to);
     if (!path.length) {
-      say("Tap dry ground or choose a stop in the field guide.");
+      if (trip) open("walk");
+      feedback("step");
+      say(blockedHint(to));
       return;
     }
-    if (stop !== undefined && distance(here.current, to) < 0.35) {
+    if (stop !== undefined && distance(here.current, to) < 0.01) {
       visit(stop);
       return;
     }
@@ -191,7 +251,7 @@ function Outing({ initial, storage, exit }: { initial: FieldBook; storage: strin
         len = distance(from, to);
       const dx = (to[0] - from[0]) / (len || 1),
         dz = (to[1] - from[1]) / (len || 1);
-      speed += Math.max(-dt * 15, Math.min(dt * 10, Math.min(3.25, Math.sqrt(15 * len)) - speed));
+      speed += Math.max(-dt * 15, Math.min(dt * 10, Math.min(5.8, Math.sqrt(25 * len)) - speed));
       const step = Math.min(len, dt * speed);
       let pos: Point = [from[0] + step * dx, from[1] + step * dz];
       if (!motion) {
@@ -201,14 +261,14 @@ function Outing({ initial, storage, exit }: { initial: FieldBook; storage: strin
         pos = to;
         at++;
       }
-      if (!land(...pos)) {
+      if (motion ? !clearLine(from, pos) : !land(...pos)) {
         travel(undefined);
-        say("Try stepping back onto the path.");
+        say(blockedHint(pos));
         return;
       }
       here.current = pos;
       const prev = stride;
-      stride += step * 4.63;
+      stride += step * 3.68;
       if (Math.floor(stride / Math.PI) !== Math.floor(prev / Math.PI)) sound.play("step");
       const done = at === path.length;
       paint({
@@ -234,8 +294,14 @@ function Outing({ initial, storage, exit }: { initial: FieldBook; storage: strin
   }, [active, scene, book.muted]);
   const { fullscreen } = useContext(GameDisplay);
   const { height, width, fontScale } = useWindowDimensions();
+  const talking = !panel && scene !== "walk";
+  const scroll = useRef<React.ComponentRef<typeof ScrollView>>(null);
+  useEffect(() => {
+    scroll.current?.scrollTo({ y: 0, animated: false });
+  }, [scene]);
   const reading = scene === "question" || scene === "answer" || scene === "goodnight";
-  const night = scene === "share" || scene === "goodnight";
+  const goal=objective(book);
+  const night = scene==="lantern" || scene === "share" || scene === "goodnight";
   const current = scene === "goodnight" ? book.favorite! : index;
   return (
     <>
@@ -268,11 +334,12 @@ function Outing({ initial, storage, exit }: { initial: FieldBook; storage: strin
         count={discoveries.length}
       />
       <ScrollView
-        key={scene}
-        contentContainerStyle={{ flexGrow: 1, paddingBottom: fullscreen ? 0 : 16 }}
+        ref={scroll}
+        scrollEnabled={!talking}
+        contentContainerStyle={talking ? { flex: 1 } : { flexGrow: 1, paddingBottom: fullscreen ? 0 : 16 }}
         keyboardShouldPersistTaps="handled"
       >
-        {(!fullscreen || scene === "walk") && (
+        {!talking && (!fullscreen || scene === "walk") && (
           <View style={[s.wrap, { justifyContent: "space-evenly", paddingVertical: fullscreen ? 4 : 9 }]}>
             {kinds.map((k) => (
               <View
@@ -290,214 +357,408 @@ function Outing({ initial, storage, exit }: { initial: FieldBook; storage: strin
           </View>
         )}
         {!panel && (
-          <Meadow
-            fill={fullscreen}
-            height={
-              fullscreen
-                ? scene === "walk" || scene === "welcome"
-                  ? 140
-                  : 0
-                : scene === "walk"
-                  ? Math.max(320, Math.min(height - 285, 575))
-                  : Math.min(270, height * 0.3)
-            }
+          <Meadow neighbours={neighbours} moving={!!trip}
+            fill={fullscreen || talking}
+            height={talking ? 0 : fullscreen ? 140 : Math.max(320, Math.min(height - 285, 575))}
             pose={pose}
+            watching={
+              scene === "chat" || scene === "question" || scene === "answer"
+                ? points[index]
+                : night
+                  ? points[fire]
+                  : undefined
+            }
             book={book}
             night={night}
             walking={scene === "walk"}
             go={go}
             move={move}
             target={trip?.path.at(-1)}
-          />
-        )}
-        <View style={{ padding: fullscreen ? 10 : 16, gap: fullscreen ? 8 : 12 }}>
-          {scene === "walk" && (
-            <>
-              {!!message && <Live>{message}</Live>}
-              {trip ? (
-                <Btn
-                  title={
-                    trip.stop === undefined ? "Stop walking" : "Walking to " + label(trip.stop) + " · Stop"
-                  }
-                  onPress={walk}
-                  tone="mint"
-                />
-              ) : ready && book.favorite === null ? (
-                <Btn title="Share at camp" icon={Flame} tone="gold" onPress={() => go(fire)} />
-              ) : near >= 0 ? (
-                <Btn title={label(near)} onPress={() => go(near)} />
-              ) : (
-                <Btn
-                  title={
-                    book.favorite !== null
-                      ? "Explore freely · Open guide"
-                      : book.seen.length
-                        ? "Find a " + kinds.find((k) => !found.has(k))?.toLowerCase() + " · Open guide"
-                        : "Tap a star or open the guide"
-                  }
-                  icon={Footprints}
-                  onPress={() => open("book")}
-                />
-              )}
-              {!fullscreen && <Hint>Devgarh · Tap dry ground to walk. Tap a star to visit a discovery.</Hint>}
-            </>
-          )}
-          {scene === "welcome" && (
-            <>
-              <Title>Echoes of the Mountains</Title>
-              <T bold>A page for Prakriti</T>
-              <Live>
-                Meera · Our class is making a field guide. Let’s find a bird, a plant and a mammal. Pick any
-                glowing marker to start.
-              </Live>
-              <Btn title="Let’s explore" onPress={walk} />
-            </>
-          )}
-          {reading && (
-            <>
-              <View style={s.row}>
-                <Image
-                  source={finds[current]}
-                  resizeMode="contain"
-                  style={fullscreen ? { width: 68, height: 84 } : { width: 92, height: 115 }}
-                  accessibilityLabel={discoveries[current].name}
-                />
-                <View style={s.grow}>
-                  <Title>{scene === "goodnight" ? "Our field page" : item.name}</Title>
-                  <Hint>{night ? "Evening at camp" : item.kind}</Hint>
-                </View>
-              </View>
-              <Live>
-                {scene === "goodnight"
-                  ? "Asha · I’ll share the " +
-                    discoveries[current].name.toLowerCase() +
-                    " with our class. " +
-                    discoveries[current].response
-                  : "Meera · " +
-                    (scene === "question" ? item.ask : (correct ? "" : "Let’s look again. ") + item.fact)}
-              </Live>
-              {scene === "question" ? (
-                <>
-                  {item.replies.map((text, i) => (
-                    <Btn
-                      key={text}
-                      title={text}
-                      tone="white"
-                      onPress={() => {
-                        mark(i === item.answer);
-                        sound.play("shutter");
-                        open("answer", { seen: [...new Set([...book.seen, index])] });
-                      }}
-                    />
-                  ))}
-                  {item.kind !== "Plant" && !book.muted && (
-                    <Tool title="Hear call again" icon={Volume2} onPress={() => sound.play(calls[index])} />
-                  )}
-                </>
-              ) : (
-                scene === "answer" && (
+            storyScreen={scene === "story"}
+            skip={skip}
+          >
+            {talking && (
+              <View key={scene} style={{ gap: 10 }}>
+                {scene === "story" && <Prologue walk={walk} />}
+                {scene === "welcome" && (
                   <>
-                    <T bold>Asha · {item.response}</T>
-                    {ready && book.favorite === null ? (
-                      <Btn title="Walk to camp" onPress={() => go(fire)} />
+                    <Title>Echoes of the Mountains</Title>
+                    <T bold>Whisperveil Valley</T>
+                    <Live>
+                      {"Meera · "+welcome}
+                    </Live>
+                    <Btn title="Read story" tone="mint" onPress={() => open("story")} />
+                    <Btn title="Let’s explore" onPress={walk} />
+                  </>
+                )}
+                {scene === "chat" && (
+                  <>
+                    <View style={s.row}>
+                      <GuideActor row={index - discoveries.length} height={70} />
+                      <View style={s.grow}>
+                        <Title>{guide.name}</Title>
+                        <Hint>{guide.role}</Hint>
+                      </View>
+                    </View>
+                    <Live>{topic === null ? panelNote(book,index-discoveries.length) : guide.topics[topic].reply}</Live>
+                    {topic === null ? (
+                      guide.topics.map((entry, i) => (
+                        <Btn key={i} title={entry.question} tone="white" onPress={() => choose(i)} />
+                      ))
                     ) : (
-                      <Btn title="Keep exploring" onPress={walk} />
+                      <>
+                        <Btn title="Follow the trail" onPress={() => go(guide.topics[topic].stop)} />
+                        <Btn title="Ask again" tone="mint" onPress={() => choose(null)} />
+                      </>
+                    )}
+                    <Btn title="Keep exploring" tone="white" onPress={walk} />
+                  </>
+                )}
+                {reading && (
+                  <>
+                    <View style={s.row}>
+                      <Portrait index={current} width={64} height={72} />
+                      <View style={s.grow}>
+                        <Title>{scene === "goodnight" ? "Our field page" : item.name}</Title>
+                        <Hint>{night ? "Evening at camp" : item.kind}</Hint>
+                      </View>
+                    </View>
+                    <Live>
+                      {scene === "goodnight"
+                        ? "Asha · I’ll share the " +
+                          discoveries[current].name.toLowerCase() +
+                          " with our class. " +
+                          discoveries[current].response
+                        : "Meera · " +
+                          (scene === "question"
+                            ? item.ask
+                            : (correct ? "" : "Let’s look again. ") + item.fact)}
+                    </Live>
+                    {scene === "question" ? (
+                      <>
+                        {item.replies.map((text, i) => (
+                          <Btn
+                            key={text}
+                            title={text}
+                            tone="white"
+                            onPress={() => {
+                              mark(i === item.answer);
+                              sound.play("shutter");
+                              open("answer",recordSighting(book,index));
+                            }}
+                          />
+                        ))}
+                        {calls[index] && item.kind !== "Plant" && !book.muted && (
+                          <Tool
+                            title="Hear call again"
+                            icon={Volume2}
+                            onPress={() => sound.play(calls[index])}
+                          />
+                        )}
+                      </>
+                    ) : (
+                      scene === "answer" && (
+                        <>
+                          <T bold>Asha · {item.response}</T>
+                          {book.companion===index && <Hint>Your new friend flies with you. You can change companions in the field guide.</Hint>}
+                          {ready && book.favorite === null ? (
+                            <Btn title="Walk to camp" onPress={() => go(fire)} />
+                          ) : (
+                            <Btn title="Keep exploring" onPress={walk} />
+                          )}
+                        </>
+                      )
                     )}
                   </>
-                )
-              )}
-            </>
-          )}
-          {scene === "share" && (
-            <>
-              <Title>Around the fire</Title>
-              <Live>
-                {ready
-                  ? "Meera · Which discovery would you tell the rest of the class about?"
-                  : "Meera · The fire’s warm! We can stay here a while. Check your guide for what’s left to spot."}
-              </Live>
-              {ready &&
-                book.seen.map((i) => (
+                )}
+                {scene==="lantern" && <>
+                   <View style={s.row}><Lantern/><View style={s.grow}><Hint>Story complete</Hint><Title>The lantern walk</Title></View></View>
+                   <Live>{finale(book)}</Live>
+                   <Btn title="Share a favourite" tone="gold" onPress={()=>open("share")}/>
+                </>}
+                {scene === "share" && (
+                  <>
+                    <Title>Around the fire</Title>
+                    {!!campStory(book.seen) && <Live>{campStory(book.seen)}</Live>}
+                    <Live>
+                      {ready
+                        ? "Meera · Which discovery would you tell the rest of the class about?"
+                        : "Meera · The fire’s warm! We can stay here a while. Check your guide for what’s left to spot."}
+                    </Live>
+                    {lanternReady(book) && <Btn title={book.lit?"Replay lantern walk":"Light the lantern"} tone="gold" onPress={()=>{sound.play("reply");open("lantern",{lit:true})}}/>}
+                    {ready &&
+                      book.seen.map((i) => (
+                        <Btn
+                          key={i}
+                          tone="white"
+                          title={label(i)}
+                          onPress={() => {
+                            sound.play("reply");
+                            open("goodnight", { favorite: i });
+                          }}
+                        />
+                      ))}
+                  </>
+                )}
+                {night && <Btn title="Back to the meadow" onPress={walk} />}
+              </View>
+            )}
+          </Meadow>
+        )}
+        {!talking && (
+          <View style={{ padding: fullscreen ? 10 : 16, gap: fullscreen ? 8 : 12 }}>
+            {scene === "walk" && (
+              <>
+                {!!message && <Live>{message}</Live>}
+                {!trip && goal && near===fire && <Btn title="Campfire" onPress={()=>go(fire)} tone="white"/>}
+                {trip ? (
                   <Btn
-                    key={i}
-                    tone="white"
-                    title={label(i)}
-                    onPress={() => {
-                      sound.play("reply");
-                      open("goodnight", { favorite: i });
-                    }}
+                    title={
+                      trip.stop === undefined ? "Stop walking" : "Walking to " + label(trip.stop) + " · Stop"
+                    }
+                    onPress={walk}
+                    tone="mint"
                   />
+                ) : goal ? (
+                  <Tap label={goal.title} onPress={()=>go(goal.stop)} style={[s.row,{backgroundColor:c.forest,paddingHorizontal:14,paddingVertical:5,borderRadius:16}]}>
+                  <Lantern/><View style={s.grow}><T size={12} color={c.gold} bold>{goal.chapter}</T><T color={c.white} bold>{goal.title}</T></View><Footprints color={c.gold} size={22}/></Tap>
+                ) : ready && book.favorite === null && near < 0 ? (
+                  <Btn title="Share at camp" icon={Flame} tone="gold" onPress={() => go(fire)} />
+                ) : near >= 0 ? (
+                  <Btn title={label(near)} onPress={() => go(near)} />
+                ) : (
+                  <Btn
+                    title={
+                      book.favorite !== null
+                        ? "Explore freely · Open guide"
+                        : book.seen.length
+                          ? "Find a " + kinds.find((k) => !found.has(k))?.toLowerCase() + " · Open guide"
+                          : "Tap a star or open the guide"
+                    }
+                    icon={Footprints}
+                    onPress={() => open("book")}
+                  />
+                )}
+                {!fullscreen && (
+                  <Hint>
+                    Whisperveil Valley · Tap dry ground to walk, a star to explore or a speech bubble to chat.
+                  </Hint>
+                )}
+              </>
+            )}
+            {scene === "book" && (
+              <>
+                <Title>Asha’s field guide</Title>
+                <Live>
+                  {book.seen.length +
+                    " of " +
+                    discoveries.length +
+                    " sightings. Choose any entry to walk there."}
+                </Live>
+                <Hint>Find one bird, one plant and one mammal to share a favourite at camp.</Hint>
+                {book.favorite !== null && (
+                  <T bold>My favourite was the {label(book.favorite).toLowerCase()}.</T>
+                )}
+                <Btn title="Back to the meadow" onPress={walk} tone="mint" />
+                <View style={[s.card,{backgroundColor:"#fff1d1",gap:8}]}>
+                  <View style={s.row}><Lantern/><View style={s.grow}><Hint>{goal?.chapter??"Story complete"}</Hint><Title>The Last Lantern</Title></View></View>
+                  <T>{goal?.clue??"The lantern walk is safe. Visit camp to tell the story again."}</T>
+                  <T bold>{panels(book).map((done,i)=>(done?"✓ ":"○ ")+["Forest","Sky","Shadows"][i]).join("   ")}</T>
+                  {goal && <Btn title={goal.title} onPress={()=>go(goal.stop)}/>}
+                  {!!friends(book).length && <><T bold>Trail companion</T>
+                    {friends(book).map(i=><Tap key={i} label={"Fly with "+label(i)} selected={book.companion===i} style={[s.row,{minHeight:48}]} onPress={()=>save({companion:i})}><Portrait index={i} width={40} height={40}/><View style={s.grow}><T bold>Fly with {label(i)}</T></View>{book.companion===i && <Check size={20} color={c.green}/>}</Tap>)}
+                    {book.companion!==null && <Btn title="Let companion rest" tone="white" onPress={()=>save({companion:null})}/>}</>}
+                </View>
+                <TrailMap book={book} go={go} />
+                <View style={s.row}>
+                  {guides.map((person, i) => (
+                    <Tap
+                      key={person.name}
+                      style={[s.center, s.grow]}
+                      label={"Talk to " + person.name}
+                      onPress={() => go(discoveries.length + i)}
+                    >
+                      <Portrait index={discoveries.length + i} width={64} height={82} />
+                      <T bold>{person.name}</T>
+                      <Hint>{person.role}</Hint>
+                    </Tap>
+                  ))}
+                </View>
+                {discoveries.map((d, i) => (
+                  <Tap
+                    key={i}
+                    onPress={() => go(i)}
+                    style={[s.row, { paddingVertical: 8, borderBottomWidth: 1, borderColor: c.line }]}
+                  >
+                    <Portrait index={i} width={68} height={86} />
+                    <View style={s.grow}>
+                      <Hint>
+                        {d.kind}
+                        {book.seen.includes(i) ? " · Seen" : ""}
+                      </Hint>
+                      <T bold>{d.name}</T>
+                      {book.seen.includes(i) && <T>{d.fact}</T>}
+                    </View>
+                    <Footprints color={c.green} />
+                  </Tap>
                 ))}
-            </>
-          )}
-          {night && <Btn title="Back to the meadow" onPress={walk} />}
-          {scene === "book" && (
-            <>
-              <Title>Asha’s field guide</Title>
-              <Live>{book.seen.length + " of 6 sightings. Choose any entry to walk there."}</Live>
-              <Hint>Find one bird, one plant and one mammal to share a favourite at camp.</Hint>
-              {book.favorite !== null && (
-                <T bold>My favourite was the {label(book.favorite).toLowerCase()}.</T>
-              )}
-              <Btn title="Back to the meadow" onPress={walk} tone="mint" />
-              {discoveries.map((d, i) => (
-                <Tap
-                  key={i}
-                  onPress={() => go(i)}
-                  style={[s.row, { paddingVertical: 8, borderBottomWidth: 1, borderColor: c.line }]}
-                >
-                  <Image source={finds[i]} resizeMode="contain" style={{ width: 68, height: 86 }} />
-                  <View style={s.grow}>
-                    <Hint>
-                      {d.kind}
-                      {book.seen.includes(i) ? " · Seen" : ""}
-                    </Hint>
-                    <T bold>{d.name}</T>
-                    {book.seen.includes(i) && <T>{d.fact}</T>}
-                  </View>
-                  <Footprints color={c.green} />
-                </Tap>
-              ))}
-              <Btn title="Walk to camp" icon={Flame} onPress={() => go(fire)} />
-            </>
-          )}
-          {scene === "pause" && (
-            <>
-              <Title>Take a breather</Title>
-              <T>
-                Tap the meadow to walk or choose a star to meet a species. The camera follows automatically.
-                Your field guide saves on this device.
-              </T>
-              <Btn title="Resume walk" onPress={walk} />
-              <Btn title="Restart nature walk" tone="mint" onPress={() => open("reset")} />
-            </>
-          )}
-          {scene === "reset" && (
-            <>
-              <Title>A fresh field page?</Title>
-              <T>This clears your nature walk and field guide on this device.</T>
-              <Btn
-                title="Start a fresh walk"
-                onPress={() => {
-                  const next = { ...freshBook(), muted: book.muted };
-                  here.current = next.pos;
-                  paint({ pos: next.pos, row: 0, frame: 0, mirror: false });
-                  open("welcome", next);
-                }}
-              />
-              <Btn title="Cancel" tone="mint" onPress={() => open("pause")} />
-            </>
-          )}
-        </View>
+                <Btn title="Walk to camp" icon={Flame} onPress={() => go(fire)} />
+              </>
+            )}
+            {scene === "pause" && (
+              <>
+                <Title>Take a breather</Title>
+                <T>
+                  Tap the meadow to walk or choose a star to meet a species. The camera follows automatically.
+                  Your field guide saves on this device.
+                </T>
+                <Btn title="Resume walk" onPress={walk} />
+                <Btn title="Read story" tone="mint" onPress={() => open("story")} />
+                <Btn title="Restart nature walk" tone="mint" onPress={() => open("reset")} />
+              </>
+            )}
+            {scene === "reset" && (
+              <>
+                <Title>A fresh field page?</Title>
+                <T>This clears your nature walk and field guide on this device.</T>
+                <Btn
+                  title="Start a fresh walk"
+                  onPress={() => {
+                    const next = { ...freshBook(), muted: book.muted };
+                    here.current = next.pos;
+                    paint({ pos: next.pos, row: 0, frame: 0, mirror: false });
+                    open("welcome", next);
+                  }}
+                />
+                <Btn title="Cancel" tone="mint" onPress={() => open("pause")} />
+              </>
+            )}
+          </View>
+        )}
       </ScrollView>
+    </>
+  );
+}
+
+function Lantern(){
+ return <Svg width={32} height={44} viewBox="0 0 80 110">
+ <Path d="M28 24C27 1 53 1 52 24M40 83V105" stroke="#9d4926" strokeWidth="4" fill="none"/>
+ <Path d="M19 24H61Q85 53 61 82H19Q-5 53 19 24Z" fill="#f69729" stroke="#9d4926" strokeWidth="3"/>
+ <Ellipse cx="40" cy="53" rx="23" ry="30" fill="#ffe17e"/>
+ <Path d="M14 71L24 48L34 67L44 54L58 71L65 59L68 71L60 81H20Z M26 38Q37 35 41 42Q45 34 56 35L41 47Z" fill="#a84727"/>
+ <Path d="M17 22H63M17 83H63" stroke="#7b3826" strokeWidth="8" strokeLinecap="round"/>
+ <Path d="M40 89L34 107H46Z" fill="#d64d28"/></Svg>
+}
+function TrailMap({ book, go }: { book: FieldBook; go: (i: number) => void }) {
+  const markers = mapStops(book);
+  const [open, toggle] = useState(false);
+  return (
+    <>
+      <Btn title={open ? "Hide trail map" : "Trail map"} onPress={() => toggle(!open)} tone="white" />
+      {open && (
+        <>
+          <Hint>The purple dot is Asha. Tap a stop to walk there.</Hint>
+          <View style={{ width: "100%", aspectRatio: 88 / 68 }}>
+            <Svg width="100%" height="100%" viewBox="-44 -34 88 68">
+              <Rect x={-44} y={-34} width={88} height={68} rx={3} fill="#dde6b9" />
+              <Path d="M-44 -16L-38 -27L-34 -24L-28 -31L-19 -20L-15 -24L-9 -16Z" fill="#acb6a1" />
+              <Ellipse cx={26} cy={-15} rx={17} ry={12} fill="#f2d196" />
+              <Ellipse cx={-24} cy={23} rx={16} ry={8} fill="#c4dabf" />
+              <Polyline points={riverLine} fill="none" stroke="#479ca0" strokeWidth={2.6} />
+              {trails.map((t, i) => (
+                <Polyline
+                  key={i}
+                  points={t.join(" ")}
+                  stroke="#fff7dd"
+                  strokeWidth={1.3}
+                  strokeLinejoin="round"
+                  fill="none"
+                />
+              ))}
+              {bridges.map((z) => (
+                <Rect key={z} x={stream(z) - 2.1} y={z - 0.85} width={4.2} height={1.7} fill="#a66c3a" />
+              ))}
+              {trees.map(([x, z, tile], i) => (
+                <Path key={i} d={`M${x} ${z - 1.6}l-1 2h2Z`} fill={tile === 2 ? "#c57939" : "#699666"} />
+              ))}
+              {regions.map(([x, z, title]) => (
+                <MapText
+                  key={title}
+                  textAnchor="middle"
+                  fontSize={3.2}
+                  fontWeight="bold"
+                  fill="#334c37"
+                  x={x}
+                  y={z}
+                >
+                  {title}
+                </MapText>
+              ))}
+              {markers.map(({ x, z, name, color }) => (
+                <Circle key={name} cx={x} cy={z} r={2.1} stroke="#fffdf1" strokeWidth={0.65} fill={color} />
+              ))}
+              <Circle
+                pointerEvents="none"
+                cx={book.pos[0]}
+                cy={book.pos[1]}
+                r={1.45}
+                stroke="#fffdf1"
+                strokeWidth={0.65}
+                fill="#8c315b"
+              />
+            </Svg>
+            {markers.map(({ x, z, name }, i) => (
+              <Tap
+                key={name}
+                label={"Walk to " + name + " on map"}
+                onPress={() => go(i)}
+                style={{
+                  position: "absolute",
+                  left: `${((x + 44) * 100) / 88}%`,
+                  top: `${((z + 34) * 100) / 68}%`,
+                  marginLeft: -15,
+                  marginTop: -15,
+                  width: 30,
+                  height: 30,
+                }}
+              >
+                <View />
+              </Tap>
+            ))}
+          </View>
+        </>
+      )}
+    </>
+  );
+}
+
+function Prologue({ walk }: { walk: () => void }) {
+  const [page, turn] = useState(0);
+  return (
+    <>
+      <Hint>
+        Whisperveil Valley · {page + 1} / {story.length}
+      </Hint>
+      <Title>{story[page].title}</Title>
+      <Live>{story[page].text}</Live>
+      {page === story.length - 1 ? (
+        <Btn title="Let’s explore" onPress={walk} />
+      ) : (
+        <Btn title="Next" onPress={() => turn(page + 1)} />
+      )}
+      {page > 0 && <Btn title="Previous" tone="white" onPress={() => turn(page - 1)} />}
     </>
   );
 }
 
 // Fixed orthographic projection from the original camera at (0,24,23).
 // Both artwork layers use the same transform for touch and world coordinates.
-function Meadow({
+function Meadow({neighbours,moving,
+  children,
+  skip,
+  storyScreen,
   pose,
+  watching,
   book,
   night,
   walking,
@@ -507,6 +768,10 @@ function Meadow({
   fill,
   height: preferredHeight,
 }: {
+  neighbours:ReturnType<typeof resident>[];moving:boolean;children?: ReactNode;
+  skip: () => void;
+  storyScreen: boolean;
+  watching?: Point;
   pose: { pos: Point; row: number; frame: number; mirror: boolean };
   book: FieldBook;
   night: boolean;
@@ -517,20 +782,29 @@ function Meadow({
   fill: boolean;
   height: number;
 }) {
+  const pressed = useRef<Point | null>(null);
   const [{ width, height }, set] = useState({ width: 360, height: preferredHeight });
-  const k = Math.max(width / 14, height / 16),
+  const active = useActive();
+  const [ready, loaded] = useState(false);
+  const [panelHeight, measure] = useState(0);
+  const available = walking ? height : Math.max(80, height - panelHeight - 16);
+  const k = Math.max(walking ? width / 14 : Math.min(width / 11, available / 4.6), height / 16, width / 40),
     z = (k * 24) / Math.hypot(24, 23);
-  const x0 = Math.max(width - 18 * k, Math.min(18 * k, width / 2 - pose.pos[0] * k));
-  const y0 = Math.max(height - 13 * k, Math.min(13 * k, height * 0.55 - pose.pos[1] * z));
+  const frameX = watching ? (pose.pos[0] + watching[0]) / 2 : pose.pos[0];
+  const frameZ = watching ? (pose.pos[1] + watching[1]) / 2 - 1 : pose.pos[1];
+  const x0 = Math.max(width - 52 * k, Math.min(52 * k, width / 2 - frameX * k));
+  const y0 = Math.max(height - 42 * z, Math.min(42 * z, available * (watching ? 0.5 : 0.55) - frameZ * z));
   const x = (p: Point) => x0 + p[0] * k,
     y = (p: Point) => y0 + p[1] * z;
-  const w = 1.8 * k,
-    h = (w * 176) / 124;
+  const groundY = y(pose.pos) - (onBridge(...pose.pos) ? k * 0.173 : 0);
+  const h = 2.24 * k,
+    w = (h * 124) / 176;
   return (
     <View
       testID="meadow-map"
       style={[
-        { overflow: "hidden", backgroundColor: "#839a4c" },
+        // Web scroll anchoring can otherwise move the whole world when the dialogue resizes.
+        { overflow: Platform.OS === "web" ? ("clip" as "hidden") : "hidden", backgroundColor: "#839a4c" },
         fill ? { flexGrow: 1, minHeight: preferredHeight } : { height: preferredHeight },
       ]}
       onLayout={({ nativeEvent: { layout } }) => set({ width: layout.width, height: layout.height })}
@@ -538,25 +812,38 @@ function Meadow({
       <Image
         source={night ? require("../../assets/games/camp.jpg") : require("../../assets/games/meadow.jpg")}
         resizeMode="stretch"
-        style={{ position: "absolute", width: k * 36, height: k * 26, left: x0 - k * 18, top: y0 - k * 13 }}
+        onLoadEnd={() => loaded(true)}
+        style={{ position: "absolute", width: k * 104, height: z * 84, left: x0 - k * 52, top: y0 - z * 42 }}
       />
-      {discoveries.map((d, i) => {
-        const size = k * [1.48, 1.54, 2.03, 1.32, 1.98, 1.4][i];
+      {destinations.map(({ point }, i) => {
+        const sx = x(point),
+          sy = y(point);
+        if (sx < -3 * k || sx > width + 3 * k || sy < -2 * k || sy > height + 4.2 * k) return null;
+        if (i >= discoveries.length)
+          return (
+            <View
+              key={i}
+              pointerEvents="none"
+              style={{
+                position: "absolute",
+                left: sx - w / 2,
+                top: sy - (h * 170) / 176,
+                zIndex: pose.pos[1] < point[1] ? 2 : 0,
+              }}
+            >
+              <GuideActor
+                row={i - discoveries.length}
+                height={h}
+                facing={guideFacing(point, pose.pos)}
+                active={active && ready}
+              />
+            </View>
+          );
         return (
-          <Image
-            key={i}
-            source={finds[i]}
-            resizeMode="contain"
-            style={{
-              position: "absolute",
-              width: size,
-              height: size,
-              left: x(d.point) - size / 2,
-              top: y(d.point) - size - (d.kind === "Bird" ? 0.55 * k : 0),
-            }}
-          />
+          <ValleySubject key={i} index={i} player={pose.pos} x={sx} y={sy} k={k} active={active && ready} />
         );
       })}
+      {walking && ready && <TrailLife neighbours={neighbours} active={active} player={pose.pos} heading={moving&&pose.row===2?(pose.mirror?-1:1):0} companion={book.companion} k={k} x={x} y={y} width={width} height={height}/>}
       {target && (
         <View
           style={{
@@ -572,11 +859,24 @@ function Meadow({
         />
       )}
       <View
+        pointerEvents="none"
+        style={{
+          position: "absolute",
+          left: x(pose.pos) - 0.54 * k,
+          top: groundY - 0.14 * k,
+          width: 1.08 * k,
+          height: 0.31 * k,
+          borderRadius: 0.55 * k,
+          backgroundColor: "#281e1744",
+        }}
+      />
+      <View
         style={{
           position: "absolute",
           overflow: "hidden",
           left: x(pose.pos) - w / 2,
-          top: y(pose.pos) - h + (onBridge(...pose.pos) ? -6 : 1),
+          zIndex: 1,
+          top: groundY - h * (170 / 176),
           width: w,
           height: h,
           transform: [{ scaleX: pose.mirror ? -1 : 1 }],
@@ -591,13 +891,23 @@ function Meadow({
       {walking && (
         <>
           <Pressable
-            style={StyleSheet.absoluteFill}
+            style={[StyleSheet.absoluteFill, { zIndex: 3 }]}
             accessible={false}
-            onPress={(e) => move([(e.nativeEvent.locationX - x0) / k, (e.nativeEvent.locationY - y0) / z])}
+            // The web click lacks responder coordinates. Capture the world
+            // point at touch-down and only start walking on a completed tap.
+            onPressIn={({ nativeEvent: { locationX, locationY } }) => {
+              pressed.current = [(locationX - x0) / k, (locationY - y0) / z];
+            }}
+            onPress={() => {
+              if (pressed.current) move(pressed.current);
+              pressed.current = null;
+            }}
           />
           {points.map((p, i) => {
             const seen = book.seen.includes(i),
-              Icon = i === fire ? Flame : seen ? Check : Star;
+              guide = i >= discoveries.length && i < fire,
+              shift = guide ? (x(p) < width / 2 ? 1 : -1) * Math.max(40, 1.35 * k) : 0,
+              Icon = i === fire ? Flame : guide ? MessageCircle : seen ? Check : Star;
             if (x(p) < 0 || x(p) > width || y(p) < 0 || y(p) > height + 15) return null;
             return (
               <Tap
@@ -610,7 +920,8 @@ function Meadow({
                     position: "absolute",
                     width: 48,
                     height: 48,
-                    left: Math.max(0, Math.min(width - 48, x(p) - 24)),
+                    zIndex: 4,
+                    left: Math.max(0, Math.min(width - 48, x(p) - 24 + shift)),
                     top: Math.max(0, Math.min(height - 48, y(p) - k * 1.7 - 46)),
                   },
                 ]}
@@ -622,7 +933,7 @@ function Meadow({
                       width: 36,
                       height: 36,
                       borderRadius: 18,
-                      backgroundColor: seen ? c.green : c.gold,
+                      backgroundColor: guide ? "#127d7e" : seen ? c.green : c.gold,
                       borderWidth: 2,
                       borderColor: c.cream,
                     },
@@ -634,6 +945,64 @@ function Meadow({
             );
           })}
         </>
+      )}
+      {!!children && (
+        <View style={[StyleSheet.absoluteFill, { zIndex: 5, justifyContent: "flex-end", padding: 10 }]}>
+          {storyScreen && (
+            <Image
+              source={require("../../assets/games/valley.jpg")}
+              style={{ position: "absolute", top: 0, left: 0, width: "100%", height: "100%" }}
+            />
+          )}
+          <Pressable accessible={false} testID="dialogue-backdrop" style={StyleSheet.absoluteFill} onPress={skip}/>
+          <Tap
+            label="Skip"
+            onPress={skip}
+            style={[
+              s.row,
+              {
+                position: "absolute",
+                top: 10,
+                right: 10,
+                borderColor: c.cream,
+                borderWidth: 1,
+                backgroundColor: c.forest,
+                borderRadius: 24,
+                minHeight: 44,
+                paddingHorizontal: 14,
+              },
+            ]}
+          >
+            <T bold color={c.white}>
+              Skip
+            </T>
+            <X size={17} color={c.white} />
+          </Tap>
+          <View
+            onLayout={(e) => measure(e.nativeEvent.layout.height)}
+            style={{
+              backgroundColor: "#FFF8E4",
+              maxHeight: "65%",
+              borderRadius: 18,
+              borderWidth: 2,
+              borderColor: "#FFF1CB",
+              overflow: "hidden",
+            }}
+          >
+            <ScrollView
+              nestedScrollEnabled
+              contentContainerStyle={{ padding: 14 }}
+              keyboardShouldPersistTaps="handled"
+            >
+              {children}
+            </ScrollView>
+          </View>
+        </View>
+      )}
+      {!ready && (
+        <View style={[StyleSheet.absoluteFill, { zIndex: 5 }]}>
+          <GameCover />
+        </View>
       )}
     </View>
   );

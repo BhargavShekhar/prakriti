@@ -2,7 +2,7 @@ import { useId } from "react";
 import { frames } from "./fieldbook";
 
 export function FieldArt({ index, label }: { index: number; label?: string }) {
-  const [x, y, w, h, path] = frames[index];
+  const { x, y, w, h, path, src } = frames[index];
   const id = useId();
   return (
     <svg
@@ -12,10 +12,8 @@ export function FieldArt({ index, label }: { index: number; label?: string }) {
       aria-hidden={!label}
       role={label ? "img" : undefined}
     >
-      <clipPath id={id}>
-        <path d={path} />
-      </clipPath>
-      <image href="/fieldbook.webp" width="1254" height="1254" clipPath={`url(#${id})`} />
+      <clipPath id={id}>{path ? <path d={path} /> : <rect x={x} y={y} width={w} height={h} />}</clipPath>
+      <image href={src} width="1254" height="1254" clipPath={`url(#${id})`} />
     </svg>
   );
 }

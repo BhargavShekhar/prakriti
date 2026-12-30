@@ -296,6 +296,8 @@ async function playTask(stage, task) {
         if (stage === 3) {
           await drag(page.getByTestId("swipe-turtle"), button(/at row 1, column 1. Move here/));
           await text("5 moves left").waitFor();
+          // Separate the next tap from the browser’s post-swipe click suppression.
+          await page.waitForTimeout(450);
         }
         for (const i of route.slice(stage === 3 ? 2 : 1))
           await button(
@@ -380,7 +382,11 @@ try {
   await click("Home");
   console.log("Quiz draft, review and aggregated area list passed");
   await click("Echoes of the Mountains");
-  await click("Let’s explore");
+  await click("Read story");
+  await click("Next");
+  await text("Two sets of tracks").waitFor();
+  await click("Previous");
+  await click("Skip");
   await snap("walk");
   await button("Mute sound").tap();
   await button("Enable sound").tap();
@@ -390,6 +396,22 @@ try {
   const pauseRect = await button("Pause").boundingBox();
   assert.equal(soundRect.y, pauseRect.y, "small phone toolbar stays on one line");
   await checkFullscreen("meadow-map");
+  await button("Field guide").tap();
+  await click("Tara");
+  await click("Where’s the blue?");
+  await page.getByText("Skyglass Hollow", { exact: false }).first().waitFor();
+  await snap("guide-chat");
+  await click("Follow the trail");
+  await text(discoveries[10].replies[0]).waitFor();
+  await snap("poppy");
+  await button("Skip").tap();
+  await button("Field guide").tap();
+  await page.getByText("1 of 12 sightings", { exact: false }).first().waitFor();
+  await click("Trail map");
+  await snap("trail-map");
+  await button("Walk to Niko on map").tap();
+  await text("Into the trees").waitFor();
+  await button("Skip").tap();
   await button("Pause").tap();
   await click("Resume walk");
   await exitFullscreen();
@@ -397,9 +419,12 @@ try {
   for (const [i, d] of discoveries.entries()) {
     await click("Field guide");
     await click(d.name);
-    await text(d.replies[0]).waitFor({ timeout: 15000 });
-    await snap("question");
-    await click(d.replies[i === 0 ? 1 : d.answer]);
+    // The poppy was already recorded with Skip. Revisiting opens its note.
+    if (i !== 10) {
+      await text(d.replies[0]).waitFor({ timeout: 15000 });
+      await snap("question");
+      await click(d.replies[i === 0 ? 1 : d.answer]);
+    }
     await page.getByText(d.fact, { exact: false }).first().waitFor();
     if (i < 2) await click("Keep exploring");
   }
@@ -407,6 +432,14 @@ try {
   await click("Fern");
   await text("Our field page").waitFor();
   await snap("camp");
+  await click("Back to the meadow");
+  await text("Campfire").waitFor();
+  await text("Following the fireflies…").waitFor({ state: "hidden" });
+  const map = page.getByTestId("meadow-map");
+  const { width: mapWidth, height: mapHeight } = await map.boundingBox();
+  // Tap the orange tent just above Asha, clear of the campfire marker.
+  await map.tap({ position: { x: mapWidth * 0.48, y: mapHeight * 0.39 } });
+  await text("Walk around the tent.").waitFor();
   await leaveGame();
   await click("Echoes of the Mountains");
   await click("Field guide");
@@ -416,8 +449,9 @@ try {
   await click("Cancel");
   await click("Resume walk");
   await click("All games");
-  console.log("All six encounters, favourite, restore and cancel reset passed");
+  console.log("All twelve encounters, favourite, restore and cancel reset passed");
   await click("Save the Ganga");
+  await text("Getting the boat ready…").waitFor();
   await text("Start tasks").waitFor();
   await snap("river");
   await page.setViewportSize({ width: 320, height: 568 });

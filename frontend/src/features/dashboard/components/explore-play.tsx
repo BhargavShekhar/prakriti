@@ -9,7 +9,7 @@ const games = [
     name: "Echoes of the Mountains",
     href: "/echoes",
     image: "/valley.webp",
-    description: "Walk with Asha and fill your field guide with birds, plants and mammals.",
+    description: "Explore Whisperveil Valley with Asha, meet three trail guides and discover 12 species.",
   },
   {
     name: "Save the Ganga",

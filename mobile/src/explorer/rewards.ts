@@ -4,7 +4,7 @@ export const badges = {
   leaf: ["Quiz sprout", "Finish a nature quiz."],
   peak: ["Mountain scout", "Find a bird, a plant and a mammal in Echoes of the Mountains."],
   fire: ["Story keeper", "Choose a favourite sighting at the campfire."],
-  wing: ["Keen eye", "Record all six sightings on one mountain walk."],
+  wing: ["Keen eye", "Record six sightings on one mountain walk."],
   fish: ["First ripple", "Complete a project in Save the Ganga."],
   turtle: ["Turtle haven", "Restore two habitats in one river voyage."],
   boat: ["River keeper", "Restore all eight stops along the Ganga."],
@@ -51,7 +51,7 @@ export function walkBadges(kinds: number, seen: number, favorite: number | null)
   if (kinds === 3) {
     result.push("peak");
     if (favorite !== null) result.push("fire");
-    if (seen === 6) result.push("wing");
+    if (seen >= 6) result.push("wing");
   }
   return result;
 }

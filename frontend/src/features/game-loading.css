@@ -1,0 +1,126 @@
+.game-loading {
+  isolation: isolate;
+  position: relative;
+  margin: 16px auto;
+  width: min(100%, 1000px);
+  height: clamp(300px, 59svh, 550px);
+  border-radius: 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 18px;
+  overflow: hidden;
+  color: #fff9e5;
+  background:
+    linear-gradient(#153e4980, #073933a6 52%, #052d2fe0),
+    url(/valley.webp) center 52% / cover #164434;
+  text-shadow: 0 2px 10px #062620;
+  text-align: center;
+}
+.walk-window > .game-loading {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  margin: 0;
+}
+.game-loading .loading-kicker {
+  margin: 14px auto 8px;
+  font:
+    900 clamp(10px, 1.5vw, 13px) Nunito,
+    sans-serif;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+}
+.game-loading strong {
+  font:
+    600 clamp(29px, 5vw, 60px)/1.1 Georgia,
+    serif;
+  letter-spacing: -0.035em;
+}
+.game-loading p {
+  font:
+    700 15px Nunito,
+    sans-serif;
+  margin-block: 8px;
+}
+.loading-trail {
+  margin-top: clamp(16px, 4vh, 40px);
+  width: min(235px, 65%);
+  height: 3px;
+  border-radius: 3px;
+  background: #ffefb766;
+}
+.loading-trail::before {
+  content: "";
+  display: block;
+  width: 34%;
+  height: 100%;
+  background: #ffe794;
+  box-shadow: 0 0 10px 2px #ffca4aa8;
+  animation: trace-loading 1.65s ease-in-out infinite alternate;
+}
+.loading-lights {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+}
+.loading-lights i {
+  position: absolute;
+  width: 4px;
+  height: 4px;
+  background: #fff6a2;
+  border-radius: 50%;
+  box-shadow: 0 0 9px 3px #ffc728c4;
+  animation: loading-glow 4s ease-in-out infinite alternate;
+}
+@keyframes loading-glow {
+  from {
+    opacity: 0.12;
+    transform: translate(0, 28px);
+  }
+  to {
+    transform: translate(15px, -17px);
+  }
+}
+@keyframes trace-loading {
+  to {
+    transform: translateX(194%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .loading-lights i,
+  .loading-trail::before {
+    animation: none;
+  }
+}
+.nature:not([data-view]) .walk-window {
+  min-height: min(300px, 80svh);
+  height: clamp(300px, 59svh, 550px);
+  margin-top: 16px;
+}
+
+.game-loading.river-loading {
+  width: min(100%, 1060px);
+  background:
+    linear-gradient(#10374466, #052f3eb8 52%, #01314ac9),
+    url("./ganga/ghats.webp") center / cover #145366;
+}
+.river-loading .loading-lights i {
+  width: 19px;
+  height: 2px;
+  background: #bcffff;
+  box-shadow: 0 0 7px 2px #aaeafc55;
+}
+.river-loading .loading-trail::before {
+  background: #b9fffa;
+  box-shadow: 0 0 10px 2px #61ebffa6;
+}
+.game-loading button {
+  border-radius: 12px;
+  background: #fff8e4;
+  color: #123e33;
+  font-weight: 800;
+  padding: 12px 20px;
+  cursor: pointer;
+}

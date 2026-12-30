@@ -1,3 +1,5 @@
+import { GameCover } from "./game-cover";
+import { useRiverArt } from "./use-river-art";
 import { Trail, feedback } from "../explorer/motion";
 import { useContext, useEffect, useState } from "react";
 import { ImageBackground, ScrollView, View } from "react-native";
@@ -47,11 +49,22 @@ export function Ganga({ exit }: { exit: () => void }) {
     else exit();
   }
   useBack(back);
-  if (!progress)
+  const art = useRiverArt();
+  if (!progress || !art.ready)
     return (
       <>
         <Tool title="All games" onPress={exit} />
-        <Loading error={status === "error" ? "Couldn’t load your campaign." : undefined} retry={retry} />
+        {art.failed || (!progress && status === "error") ? (
+          <Loading
+            error="Couldn’t load the river."
+            retry={() => {
+              if (!progress && status === "error") retry();
+              if (art.failed) art.retry();
+            }}
+          />
+        ) : (
+          <GameCover river />
+        )}
       </>
     );
   const game = campaign(progress);

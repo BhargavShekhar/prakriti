@@ -1,4 +1,6 @@
 import { RiMistLine, RiDropLine, RiSeedlingLine, RiCheckLine, RiVolumeUpLine, RiVolumeMuteLine } from "@remixicon/react";
+import { GameLoading } from "../GameLoading";
+import { useRiverArt } from "./use-river-art";
 import { useLayoutEffect, useState } from "react";
 import { activities, animals, campaign, finishProject, missions, newVoyage, type Project, type Sync } from "./campaign";
 import { Guide } from "./Guide";
@@ -37,10 +39,14 @@ export function Game({ sync }: { sync: Sync }) {
   useLayoutEffect(() => { window.scrollTo(0, 0); }, [stage]);
   const [confirm, setConfirm] = useState(false);
   const [last, setLast] = useState("");
-  if (!progress) return <div className="gg gg-loading" role="status">
-    {status === "error" ? <>Couldn’t load your campaign. <button onClick={retry}>Try again</button></> :
-      "Opening the river…"}
-  </div>;
+  const art = useRiverArt();
+  if (!progress || !art.ready) {
+    const failed = (!progress && status === "error") || art.failed;
+    return <GameLoading river retry={failed ? () => {
+      if (!progress && status === "error") retry();
+      if (art.failed) art.retry();
+    } : undefined} />;
+  }
 
   const game = campaign(progress);
   const { stops, health, water, habitat, completed, wildlife, finished } = game;

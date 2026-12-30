@@ -55,9 +55,11 @@ Choose **Explore & Play** on the web dashboard to open the game chooser. Select 
 
 <img src="frontend/preview/nature-walk.webp" width="720" alt="Asha spotting a magpie beside a meadow stream during a Prakriti nature walk">
 
-The walk opens in a window at `/echoes`. Use **All games** to return to the chooser. Meera and Asha are making a field guide for their class. Tap the meadow to walk, tap a star to visit a discovery or open **Field guide** to choose a destination. The fixed camera follows Asha. You can also move with WASD or the arrow keys, press E to interact and J for the guide.
+Open `/echoes` to help Asha repair the festival lantern. Walk with WASD, arrow keys or a tap on clear ground. The compass points to the current task. Use **E** or tap a nearby pin to interact. Press **J** for the map, clues, companions and friendships. **Skip**, Escape or clicking outside a conversation leaves it without selecting a reply.
 
-Discover one bird, one plant and one mammal in any order, then **Share at camp**. There are six encounters. Each has an illustration, a short English conversation and sound effects. Muting the walk keeps all the clues available. There are no timers or scores.
+Start with Tara. Your words change which plant to sketch, how you earn Biren’s trust and which animal you track first. Check Professor Ira’s board by the middle bridge for clues, community observation totals and your own journal photos. The festival opens an eastern trail. Finish Ira’s investigation to explore all 12 sightings freely.
+
+Choose **Restart** on the title screen or the walking toolbar. Replay a guide’s decision to change your route while keeping field notes, or choose **From the beginning** to clear this walk and its field guide. Your Prakriti journal and sound preference stay intact.
 
 The nature walk needs WebGL 2. Each signed-in student has a field guide saved in this browser. Clearing site data removes it.
 
